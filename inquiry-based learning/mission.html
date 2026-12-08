@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ミッション</title>
+<style>
+:root{--blue:#2d8cf0;--blue-dk:#1b5fc0;--navy:#17365f;--sky:#e3f3ff;--off:#a9c3dc;--ok:#1f9d55;--gold:#ffcf33}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;color:var(--navy);background:var(--sky);line-height:1.6}
+
+/* 背景画像(ホームと同じ) */
+.bg{position:fixed;inset:0;z-index:-1;background:url("picture/background.png") center/cover no-repeat,linear-gradient(160deg,#b9e3ff 0%,#e9f6ff 55%,#fff 100%)}
+.bg::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.18)}
+
+/* 上のバー */
+.head{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 0}
+.back{display:inline-block;padding:7px 20px;background:rgba(255,255,255,.78);color:var(--navy);text-decoration:none;font-weight:700;border-left:6px solid var(--blue);box-shadow:0 4px 14px rgba(30,90,160,.2);backdrop-filter:blur(6px);transform:skewX(-8deg)}
+.back span,.ttl span{display:inline-block;transform:skewX(8deg)}
+.back:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.ttl{padding:8px 22px;background:rgba(45,140,240,.88);color:#fff;font-weight:700;letter-spacing:.06em;box-shadow:0 4px 14px rgba(30,90,160,.2);transform:skewX(-8deg)}
+
+main{max-width:760px;margin:0 auto;padding:14px 16px calc(40px + env(safe-area-inset-bottom))}
+
+/* コイン表示 */
+.wallet{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 10px}
+.pill{display:flex;align-items:center;gap:8px;height:40px;padding:0 20px 0 12px;background:rgba(255,255,255,.9);box-shadow:0 3px 10px rgba(30,90,160,.22);transform:skewX(-8deg);backdrop-filter:blur(4px)}
+.pill>*{transform:skewX(8deg)}
+.pill b{font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.coin{display:inline-block;width:26px;height:26px;border-radius:50%;position:relative;flex:0 0 auto;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffcf33 55%,#d99a00);border:2px solid #b87800;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.coin::after{content:"";position:absolute;inset:22%;border:1.5px solid rgba(150,95,0,.55);border-radius:50%}
+.coinimg{width:28px;height:28px;object-fit:contain;display:block}
+.pill.bump{animation:bump .5s}
+@keyframes bump{30%{transform:skewX(-8deg) scale(1.1)}}
+
+/* タブ(デイリー / ウィークリー) */
+.tabs{display:flex;padding:4px;margin:0 0 14px;border-radius:999px;background:rgba(255,255,255,.78);border:2px solid rgba(255,255,255,.95);box-shadow:0 4px 14px rgba(30,90,160,.2);backdrop-filter:blur(6px)}
+.tabs button{flex:1;min-height:46px;padding:6px 10px;border:0;border-radius:999px;background:transparent;color:var(--navy);font:inherit;font-weight:700;font-size:1rem;cursor:pointer;transition:background .15s}
+.tabs button small{display:block;font-size:.68rem;font-weight:400;line-height:1.2}
+.tabs button[aria-selected="true"]{background:linear-gradient(160deg,#5cb2ff,var(--blue-dk));color:#fff;box-shadow:0 2px 6px rgba(30,90,160,.35)}
+.tabs button[aria-selected="false"]:hover{background:rgba(45,140,240,.14)}
+.tabs button:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+
+/* 見出し(残り時間・達成数・まとめて受け取る) */
+.sum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0 0 12px;padding:10px 14px;background:rgba(255,255,255,.72);border:2px solid rgba(255,255,255,.9);border-left:8px solid var(--blue);border-radius:4px 18px 4px 18px;box-shadow:0 4px 16px rgba(30,90,160,.18);backdrop-filter:blur(6px)}
+.sum p{margin:0;font-size:.88rem}
+.sum p b{font-size:1rem}
+.sum .rule{flex-basis:100%;font-size:.78rem;color:#35557a}
+
+/* ミッションカード */
+.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.m{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:12px 14px;background:rgba(255,255,255,.78);border:2px solid rgba(255,255,255,.95);border-left:8px solid var(--off);border-radius:4px 16px 4px 16px;box-shadow:0 3px 12px rgba(30,90,160,.16);backdrop-filter:blur(6px)}
+.m.claimable{border-left-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 3px 12px rgba(30,90,160,.2)}
+.m.claimed{border-left-color:var(--ok);opacity:.78}
+.m h3{margin:0;font-size:.98rem;line-height:1.4}
+.m .tagrow{display:flex;gap:6px;margin-bottom:2px}
+.tag{padding:0 8px;border-radius:8px;font-size:.66rem;font-weight:700;background:var(--navy);color:#fff}
+.tag.rnd{background:var(--blue)}
+.tag.fin{background:#c2410c}
+.bar{grid-column:1/-1;position:relative;height:12px;border-radius:6px;background:rgba(23,54,95,.14);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#3aa0ff,#7fd6ff);transition:width .4s}
+.m.claimed .bar i,.m.claimable .bar i{background:linear-gradient(90deg,#1f9d55,#6be19a)}
+.prog{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;font-size:.78rem;color:#35557a;font-variant-numeric:tabular-nums}
+.act{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.rw{display:flex;align-items:center;gap:4px;font-weight:700;font-size:.9rem}
+.rw .coin{width:18px;height:18px}
+.btn{min-width:104px;min-height:38px;padding:4px 12px;border:0;border-radius:999px;font:inherit;font-weight:700;font-size:.88rem;cursor:pointer;color:#fff;background:linear-gradient(160deg,#5cb2ff,var(--blue-dk));box-shadow:0 2px 6px rgba(30,90,160,.35)}
+.btn:disabled{cursor:default;background:var(--off);box-shadow:none}
+.btn.go{background:linear-gradient(160deg,#ffd95a,#f0a800);color:var(--navy);animation:pulse 1.6s infinite}
+.btn.done{background:var(--ok)}
+.btn:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.note{margin:14px 2px 0;font-size:.78rem;color:#35557a}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;padding:10px 18px;background:var(--navy);color:#fff;border-radius:999px;font-weight:700;pointer-events:none;transition:.25s;z-index:5}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:420px){.m{grid-template-columns:1fr}.act{flex-direction:row;justify-content:space-between;align-items:center}}
+@media (prefers-reduced-motion:reduce){.btn.go,.pill.bump{animation:none}.bar i,.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<div class="head">
+  <a class="back" href="home.html"><span>‹ ホーム</span></a>
+  <div class="ttl"><span>ミッション</span></div>
+</div>
+
+<main>
+  <div class="wallet">
+    <div class="pill" id="pill"><img class="coinimg" src="picture/coin.png" alt="コイン" onerror="this.outerHTML='<i class=coin></i>'"><b id="coinTotal">0000000</b></div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="ミッションの種類">
+    <button type="button" role="tab" id="tabD" aria-selected="true" data-tab="d">デイリー<small>毎日 0:00 に入れ替わり</small></button>
+    <button type="button" role="tab" id="tabW" aria-selected="false" data-tab="w">ウィークリー<small>月曜 0:00 に入れ替わり(日曜が最終日)</small></button>
+  </div>
+
+  <div class="sum" id="sum"></div>
+  <ul class="list" id="list" aria-live="polite"></ul>
+  <p class="note">進み具合は、クイズに答えるたびに自動で記録されます。毎日 午後9時 に1日が切り替わります(ウィークリーは日曜日の午後9時まで)。ミッションを達成したら「受け取る」を押すとコインがもらえます。受け取らないまま日付が変わる(デイリーは0:00、ウィークリーは月曜0:00)と、そのミッションは入れ替わって受け取れなくなります。</p>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+
+// コインを一度だけ0に戻す(戻したあとは印が付き、二度とは戻りません)
+try{if(!localStorage.getItem("coins_reset_v2")){localStorage.setItem("coins_v1","0");localStorage.setItem("coins_reset_v2","1")}}catch(e){}
+function coinLog(d){try{if(!d)return;const k="coin_log_v1",l=JSON.parse(localStorage.getItem(k)||"{}"),t=new Date(Date.now()+10800000),y=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");l[y]=(l[y]||0)+d;const ks=Object.keys(l).sort();while(ks.length>70)delete l[ks.shift()];localStorage.setItem(k,JSON.stringify(l))}catch(e){}}
+
+/* ================= 設定(ここを変えると内容を調整できます) ================= */
+const DAILY_REWARD=250;      // デイリーミッション1つの報酬(コイン)
+const WEEKLY_REWARD=1000;    // ウィークリーミッション1つの報酬(コイン)
+const RATE_MIN_ANSWERS=30;   // 正答率のミッションを判定するのに必要な最低回答数(1問だけ正解で100%などを防ぐ)
+const COIN_MAX=9999999;
+
+// 教科 → クイズの保存キー(各クイズページの KEY と同じ)
+const SUBJ={
+  e1:{name:"英語 初級",keys:["eitango_stats_v2"]},
+  e2:{name:"英語 中級",keys:["eitango2_stats_v1"]},
+  e3:{name:"英語 上級",keys:["eitango3_stats_v1"]},
+  kobun:{name:"古文単語",keys:["kobun_stats_v1"]},
+  bungaku:{name:"文学史",keys:["bungaku_stats_v1"]},
+  hyoron:{name:"評論用語",keys:["hyoron_stats_v1"]},
+  nihonshi:{name:"日本史",keys:["nihonshi_stats_v1"]},
+  sekaishi:{name:"世界史",keys:["sekaishi_stats_v1"]},
+  kagaku:{name:"化学",keys:["kagaku_muki_stats_v1","kagaku_yuki_stats_v1","kagaku_kiso_stats_v1"]}
+};
+
+// ---- デイリー: 毎日かならず出る3つ + ランダム2つ = 5つ ----
+const D_FIXED=["e1","e2","e3"].map(s=>({id:"d_"+s,subj:s,n:100}));
+const D_POOL=["kobun","bungaku","hyoron","nihonshi","sekaishi","kagaku"].map(s=>({id:"d_"+s,subj:s,n:100}));
+const D_RANDOM_COUNT=2;
+
+// ---- ウィークリー: かならず出る2つ + ランダム3つ = 5つ ----
+// type: days=クイズをした日数 / rate=全体の正答率 / total=合計回答数 / subj=教科の合計回答数 / maxday=1日の最多回答数 / srate=教科の正答率
+// final:true は「最終的な週の結果」で判定するミッションで、最終日(日曜)に受け取れる
+const W_FIXED=[
+  {id:"w_days5",type:"days",n:5,title:"一週間のうち5日以上クイズをプレイ"},
+  {id:"w_rate70",type:"rate",n:70,final:true,title:"最終的な一週間の正答率70%超え"}
+];
+const W_POOL=[
+  {id:"w_total500",type:"total",n:500,title:"一週間で合計500問に回答"},
+  {id:"w_total1000",type:"total",n:1000,title:"一週間で合計1000問に回答"},
+  {id:"w_eng300",type:"subj",s:["e1","e2","e3"],n:300,title:"英語(初級・中級・上級の合計)を一週間で300問"},
+  {id:"w_kobun150",type:"subj",s:["kobun"],n:150,title:"古文単語を一週間で150問"},
+  {id:"w_nihon200",type:"subj",s:["nihonshi"],n:200,title:"日本史を一週間で200問"},
+  {id:"w_kagaku150",type:"subj",s:["kagaku"],n:150,title:"化学を一週間で150問"},
+  {id:"w_maxday200",type:"maxday",n:200,title:"1日に200問以上回答する日をつくる"},
+  {id:"w_engrate75",type:"srate",s:["e1","e2","e3"],n:75,min:100,final:true,title:"最終的な一週間の英語の正答率75%超え"}
+];
+const W_RANDOM_COUNT=3;
+
+/* ================= 日付・保存 ================= */
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+// 1日の切り替わりは午後9時(日付を3時間ずらして数える)
+const gnow=()=>new Date(Date.now()+10800000);
+function mondayOf(d){const m=new Date(d.getFullYear(),d.getMonth(),d.getDate());m.setDate(m.getDate()-((m.getDay()+6)%7));return m}  // 月曜はじまり
+const rd=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const LOG_KEY="mission_log_v1",ST_KEY="mission_state_v1",COIN_KEY="coins_v1";
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const dailyDef=id=>D_FIXED.concat(D_POOL).find(x=>x.id===id);
+const weeklyDef=id=>W_FIXED.concat(W_POOL).find(x=>x.id===id);
+const dailyTitle=m=>SUBJ[m.subj].name+" "+m.n+"問";
+
+// 今日・今週のミッションを決める(日付や週が変わったら入れ替える)
+function ensure(){
+  const now=gnow(),dk=ymd(now),wk=ymd(mondayOf(now));
+  const s=rd(ST_KEY,{});
+  const dOk=s.dayKey===dk&&Array.isArray(s.daily)&&s.daily.length===D_FIXED.length+D_RANDOM_COUNT&&s.daily.every(dailyDef);
+  if(!dOk){
+    s.dayKey=dk;s.dClaimed=[];
+    s.daily=D_FIXED.map(x=>x.id).concat(shuffle(D_POOL).slice(0,D_RANDOM_COUNT).map(x=>x.id));
+  }
+  const wOk=s.weekKey===wk&&Array.isArray(s.weekly)&&s.weekly.length===W_FIXED.length+W_RANDOM_COUNT&&s.weekly.every(weeklyDef);
+  if(!wOk){
+    s.weekKey=wk;s.wClaimed=[];
+    s.weekly=W_FIXED.map(x=>x.id).concat(shuffle(W_POOL).slice(0,W_RANDOM_COUNT).map(x=>x.id));
+  }
+  s.dClaimed=s.dClaimed||[];s.wClaimed=s.wClaimed||[];
+  wr(ST_KEY,s);
+  return s;
+}
+
+/* ================= 進み具合の計算 ================= */
+function dayRec(L,key){return L[key]||{a:0,o:0,q:{}}}
+function subjCount(day,subs){let a=0,o=0;subs.forEach(sk=>SUBJ[sk].keys.forEach(k=>{const q=day.q&&day.q[k];if(q){a+=q.a;o+=q.o}}));return {a,o}}
+
+function dailyProgress(m,L){
+  const day=dayRec(L,ymd(gnow())),c=subjCount(day,[m.subj]);
+  return {cur:Math.min(c.a,m.n),target:m.n,done:c.a>=m.n,text:Math.min(c.a,m.n)+" / "+m.n+" 問",pct:Math.min(1,c.a/m.n)};
+}
+function weeklyProgress(m,L){
+  const mon=mondayOf(gnow()),days=[];
+  for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);days.push(dayRec(L,ymd(d)))}
+  const tot=days.reduce((s,d)=>({a:s.a+d.a,o:s.o+d.o}),{a:0,o:0});
+  if(m.type==="days"){const n=days.filter(d=>d.a>0).length;return {done:n>=m.n,text:Math.min(n,7)+" / "+m.n+" 日",pct:Math.min(1,n/m.n)}}
+  if(m.type==="total"){return {done:tot.a>=m.n,text:Math.min(tot.a,m.n)+" / "+m.n+" 問",pct:Math.min(1,tot.a/m.n)}}
+  if(m.type==="subj"){const c=days.reduce((s,d)=>s+subjCount(d,m.s).a,0);return {done:c>=m.n,text:Math.min(c,m.n)+" / "+m.n+" 問",pct:Math.min(1,c/m.n)}}
+  if(m.type==="maxday"){const mx=Math.max.apply(null,days.map(d=>d.a));return {done:mx>=m.n,text:"最多 "+mx+" / "+m.n+" 問",pct:Math.min(1,mx/m.n)}}
+  if(m.type==="rate"||m.type==="srate"){
+    let a,o;
+    if(m.type==="rate"){a=tot.a;o=tot.o}else{a=0;o=0;days.forEach(d=>{const c=subjCount(d,m.s);a+=c.a;o+=c.o})}
+    const min=m.min||RATE_MIN_ANSWERS,rate=a?o/a*100:0;
+    return {done:a>=min&&rate>m.n,text:"現在の正答率 "+(a?Math.round(rate*10)/10:0)+"% / "+m.n+"% 超え",sub:"回答 "+a+"問("+min+"問以上で判定)",pct:Math.min(1,rate/m.n)*(a>=min?1:Math.min(1,a/min))};
+  }
+  return {done:false,text:"",pct:0};
+}
+
+/* ================= 表示 ================= */
+let tab="d";
+const isSunday=()=>gnow().getDay()===0;
+function coins(){try{return Math.min(COIN_MAX,Math.max(0,parseInt(localStorage.getItem(COIN_KEY))||0))}catch(e){return 0}}
+function showCoins(){$("coinTotal").textContent=String(coins()).padStart(7,"0")}
+function toast(t){const el=$("toast");el.textContent=t;el.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("show"),2200)}
+
+function remain(){
+  const now=gnow();let end;
+  if(tab==="d"){end=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)}
+  else{const m=mondayOf(now);end=new Date(m.getFullYear(),m.getMonth(),m.getDate()+7)}
+  let ms=Math.max(0,end-now),min=Math.floor(ms/60000),d=Math.floor(min/1440),h=Math.floor(min%1440/60),mm=min%60;
+  return (d?d+"日 ":"")+h+"時間 "+mm+"分";
+}
+
+function items(){
+  const s=ensure(),L=rd(LOG_KEY,{});
+  if(tab==="d"){
+    return {state:s,reward:DAILY_REWARD,claimed:s.dClaimed,list:s.daily.map(id=>{const m=dailyDef(id),p=dailyProgress(m,L);
+      return {id,title:dailyTitle(m),fixed:D_FIXED.some(x=>x.id===id),final:false,p}})};
+  }
+  return {state:s,reward:WEEKLY_REWARD,claimed:s.wClaimed,list:s.weekly.map(id=>{const m=weeklyDef(id),p=weeklyProgress(m,L);
+    return {id,title:m.title,fixed:W_FIXED.some(x=>x.id===id),final:!!m.final,p}})};
+}
+const canClaim=(it,claimed)=>it.p.done&&!claimed.includes(it.id)&&(!it.final||isSunday());
+
+function render(){
+  const {reward,claimed,list}=items();
+  $("tabD").setAttribute("aria-selected",String(tab==="d"));
+  $("tabW").setAttribute("aria-selected",String(tab==="w"));
+  const nDone=list.filter(it=>it.p.done).length,ready=list.filter(it=>canClaim(it,claimed)).length;
+  const sum=$("sum");sum.innerHTML="";
+  const p1=document.createElement("p");p1.innerHTML="入れ替わりまで あと <b></b>";p1.querySelector("b").textContent=remain();p1.querySelector("b").id="remain";
+  const p2=document.createElement("p");p2.innerHTML="達成 <b></b> / "+list.length+"　受け取り済み <b></b>";
+  p2.querySelectorAll("b")[0].textContent=nDone;p2.querySelectorAll("b")[1].textContent=claimed.length;
+  const all=document.createElement("button");all.type="button";all.className="btn"+(ready?" go":"");all.disabled=!ready;
+  all.textContent=ready?"まとめて受け取る +"+(ready*reward):"まとめて受け取る";all.onclick=()=>claim(null);
+  sum.append(p1,p2,all);
+  if(tab==="w"){const r=document.createElement("p");r.className="rule";r.textContent="月曜日から日曜日までが一週間です。日曜日が最終日で、月曜日になると新しいミッションに入れ替わり、前の週の進み具合は引き継がれません。「最終的な正答率」のミッションは、最終日の日曜日に結果が確定して受け取れます。";sum.appendChild(r)}
+
+  const ul=$("list");ul.innerHTML="";
+  list.forEach(it=>{
+    const isC=claimed.includes(it.id),can=canClaim(it,claimed);
+    const li=document.createElement("li");li.className="m"+(isC?" claimed":can?" claimable":"");
+    const left=document.createElement("div");
+    const tr=document.createElement("div");tr.className="tagrow";
+    const t1=document.createElement("span");t1.className="tag"+(it.fixed?"":" rnd");t1.textContent=it.fixed?"毎回出る":"ランダム";tr.appendChild(t1);
+    if(it.final){const t2=document.createElement("span");t2.className="tag fin";t2.textContent="日曜に確定";tr.appendChild(t2)}
+    const h=document.createElement("h3");h.textContent=it.title;
+    left.append(tr,h);
+    const act=document.createElement("div");act.className="act";
+    const rw=document.createElement("div");rw.className="rw";rw.innerHTML='<i class="coin"></i>';rw.appendChild(document.createTextNode("+"+reward));
+    const btn=document.createElement("button");btn.type="button";btn.className="btn";
+    if(isC){btn.textContent="受け取り済み";btn.classList.add("done");btn.disabled=true}
+    else if(can){btn.textContent="受け取る";btn.classList.add("go");btn.onclick=()=>claim(it.id)}
+    else if(it.p.done&&it.final){btn.textContent="日曜に受け取れます";btn.disabled=true}
+    else{btn.textContent="未達成";btn.disabled=true}
+    act.append(rw,btn);
+    const bar=document.createElement("div");bar.className="bar";bar.setAttribute("role","progressbar");bar.setAttribute("aria-valuemin","0");bar.setAttribute("aria-valuemax","100");bar.setAttribute("aria-valuenow",Math.round(it.p.pct*100));
+    const fill=document.createElement("i");fill.style.width=Math.round(it.p.pct*100)+"%";bar.appendChild(fill);
+    const pr=document.createElement("div");pr.className="prog";
+    const a=document.createElement("span");a.textContent=it.p.text;pr.appendChild(a);
+    if(it.p.sub){const b=document.createElement("span");b.textContent=it.p.sub;pr.appendChild(b)}
+    li.append(left,act,bar,pr);ul.appendChild(li);
+  });
+  showCoins();
+}
+
+// 報酬の受け取り(id を渡すとそのミッション、null なら受け取れるものすべて)
+function claim(id){
+  const data=items(),s=data.state,claimed=data.claimed;
+  const targets=data.list.filter(it=>(id===null||it.id===id)&&canClaim(it,claimed));
+  if(!targets.length)return;
+  const gain=targets.length*data.reward;
+  const before=coins(),next=Math.min(COIN_MAX,before+gain);
+  try{localStorage.setItem(COIN_KEY,String(next))}catch(e){}
+  coinLog(next-before);
+  targets.forEach(it=>claimed.push(it.id));
+  if(tab==="d")s.dClaimed=claimed;else s.wClaimed=claimed;
+  wr(ST_KEY,s);
+  render();
+  const pill=$("pill");pill.classList.remove("bump");void pill.offsetWidth;pill.classList.add("bump");
+  toast("+"+gain+" コインを受け取りました");
+}
+
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab;render()}));
+// 残り時間を更新し、日付や週が変わったら自動で入れ替える
+setInterval(()=>{const s=rd(ST_KEY,{}),now=gnow();
+  if(s.dayKey!==ymd(now)||s.weekKey!==ymd(mondayOf(now)))render();
+  else{const r=$("remain");if(r)r.textContent=remain()}},20000);
+// 別のタブでクイズをしたあとに戻ってきたとき、最新の進み具合にする
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()});
+addEventListener("pageshow",render);
+addEventListener("storage",render);
+render();
+</script>
+<script src="bg.js"></script>
+</body>
+</html>

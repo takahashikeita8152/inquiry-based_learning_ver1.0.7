@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日本史 入力クイズ</title>
+<style>
+:root{--blue:#2d8cf0;--blue-dk:#1b5fc0;--navy:#17365f;--sky:#e3f3ff;--red:#e11d2e;--ok:#1f9d63;--ng:#d6453b;--okbg:rgba(220,250,234,.92);--ngbg:rgba(255,230,226,.94)}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;color:var(--navy);background:var(--sky);line-height:1.6}
+
+/* 背景画像(ホームと同じ) */
+.bg{position:fixed;inset:0;z-index:-1;background:url("../picture/background.png") center/cover no-repeat,linear-gradient(160deg,#b9e3ff 0%,#e9f6ff 55%,#fff 100%)}
+.bg::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.18)}
+
+/* 上のバー */
+.head{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:0 auto;padding:14px 16px 0}
+.back{display:inline-block;padding:7px 20px;background:rgba(255,255,255,.78);color:var(--navy);text-decoration:none;font-weight:700;border-left:6px solid var(--blue);box-shadow:0 4px 14px rgba(30,90,160,.2);backdrop-filter:blur(6px);transform:skewX(-8deg)}
+.back span,.ttl span{display:inline-block;transform:skewX(8deg)}
+.back:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.ttl{padding:8px 22px;background:rgba(45,140,240,.88);color:#fff;font-weight:700;letter-spacing:.06em;box-shadow:0 4px 14px rgba(30,90,160,.2);transform:skewX(-8deg)}
+
+main{max-width:760px;margin:0 auto;padding:14px 16px 48px}
+
+/* パネル(半透明) ← .72 を小さくするともっと透ける */
+.card{background:rgba(255,255,255,.72);border:2px solid rgba(255,255,255,.9);border-left:8px solid var(--blue);border-radius:4px 18px 4px 18px;padding:18px;margin-bottom:14px;box-shadow:0 4px 16px rgba(30,90,160,.18);backdrop-filter:blur(8px)}
+label{display:block;margin:10px 0 4px;font-weight:700;font-size:.9rem}
+select,textarea{width:100%;padding:9px;border:1px solid #bcd8f0;border-radius:8px;background:rgba(255,255,255,.88);color:var(--navy);font:inherit}
+
+/* ボタン */
+button{font:inherit;cursor:pointer;font-weight:700;border-radius:12px;border:2px solid #fff;background:linear-gradient(160deg,#5cb2ff,var(--blue-dk));color:#fff;padding:10px 20px;margin-right:6px;box-shadow:0 0 0 2px var(--blue),0 4px 8px rgba(30,90,160,.3);transition:transform .15s}
+button:hover{transform:translateY(-2px)}
+button:disabled{opacity:.55;cursor:default;transform:none}
+button.ghost{background:rgba(255,255,255,.8);color:var(--blue-dk)}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+
+/* 問題(用語の解説) */
+.q{font-size:1.2rem;font-weight:700;text-align:left;line-height:1.9;margin:10px 0 14px;padding:16px 14px;background:rgba(255,255,255,.6);border-top:3px solid var(--blue);border-bottom:3px solid var(--blue);word-break:break-word}
+
+/* 制限時間 */
+.timer{display:flex;align-items:center;gap:12px;margin:12px 0 4px}
+.tnum{min-width:5.2em;font-weight:700;font-size:1.05rem;font-variant-numeric:tabular-nums;color:var(--blue-dk)}
+.tbar{flex:1;height:12px;background:rgba(255,255,255,.75);border-radius:6px;overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--blue),#5cc2ff)}
+.timer.low .tnum{color:var(--red)}
+.timer.low .tbar i{background:linear-gradient(90deg,#ff9a8a,var(--red))}
+
+/* 解答の入力欄 */
+.answer{display:flex;gap:8px;align-items:stretch}
+.answer input{flex:1;min-width:0;padding:12px 14px;font:inherit;font-size:1.2rem;font-weight:700;color:var(--navy);background:rgba(255,255,255,.95);border:2px solid #bcd8f0;border-left:6px solid var(--blue);border-radius:4px 14px 4px 14px}
+.answer input:disabled{opacity:1}
+.answer input.ok{background:var(--okbg);border-color:var(--ok)}
+.answer input.ng{background:var(--ngbg);border-color:var(--ng)}
+.answer button{margin:0;white-space:nowrap}
+
+/* 進み具合 */
+.meta{display:flex;justify-content:space-between;color:#35557a;font-weight:700;font-size:.85rem;margin-bottom:6px}
+.bar{height:8px;background:rgba(255,255,255,.75);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),#5cc2ff)}
+
+.big{font-size:2.2rem;font-weight:700;text-align:center;color:var(--blue-dk)}
+.ety{margin-top:14px;padding:12px;border-left:6px solid var(--ng);background:var(--ngbg);border-radius:4px 12px 4px 12px}
+.stat{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0}
+.stat b{font-size:1.5rem;display:block;color:var(--blue-dk)}
+li{margin:4px 0}.hide{display:none}.sub{color:#35557a;font-size:.85rem}
+
+/* ○と×のエフェクト */
+#fx{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:9}
+.mark{position:relative;width:42vmin;height:42vmin;animation:pop .4s ease-out forwards}
+.mark.o{border:3.2vmin solid var(--red);border-radius:50%}
+.mark.x::before,.mark.x::after{content:"";position:absolute;left:50%;top:-4%;width:3.6vmin;height:108%;margin-left:-1.8vmin;background:var(--blue);border-radius:2vmin;transform:rotate(45deg)}
+.mark.x::after{transform:rotate(-45deg)}
+@keyframes pop{0%{transform:scale(.1);opacity:0}35%{transform:scale(1.05);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.mark{animation:fade .4s forwards}@keyframes fade{0%,70%{opacity:1}100%{opacity:0}}}
+
+/* コイン */
+.coinline{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 2px;font-size:2.4rem;font-weight:700}
+.coin{display:inline-block;width:1.1em;height:1.1em;border-radius:50%;position:relative;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffcf33 55%,#d99a00);border:.06em solid #b87800;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.coin::after{content:"";position:absolute;inset:22%;border:.05em solid rgba(150,95,0,.55);border-radius:50%}
+.coinline.gain{color:#c98a00}
+.coinline.gain .coin{animation:spin 1s ease-out}
+.coinline.loss{color:var(--blue-dk);animation:shake .4s}
+@keyframes spin{from{transform:rotateY(0)}to{transform:rotateY(720deg)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.cdetail{text-align:center;color:#35557a;font-size:.9rem;margin-bottom:10px}
+.cfly{position:fixed;left:50%;top:38%;font-size:26px;pointer-events:none;z-index:9;animation:fly 1.3s ease-out forwards}
+@keyframes fly{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1}45%{transform:translate(calc(var(--dx)*.7),var(--up)) scale(1)}100%{transform:translate(var(--dx),var(--dn)) scale(.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.cfly{display:none}.coinline.gain .coin,.coinline.loss{animation:none}}
+/* コイン演出をひかえめに */
+.coinline{font-size:1.5rem}
+.coinline.gain .coin{animation:none}
+.coinline.loss{animation:none}
+.cfly{font-size:13px;animation:fly2 .9s ease-out forwards}
+@keyframes fly2{0%{transform:translate(0,0);opacity:0}20%{opacity:.7}100%{transform:translate(var(--dx),var(--dn));opacity:0}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<header class="head">
+  <a class="back" href="../../home.html"><span>‹ ホーム</span></a>
+  <div class="ttl"><span>日本史 入力クイズ</span></div>
+</header>
+
+<main>
+
+<section id="setup" class="card">
+  <b>これまでの成績</b>
+  <div class="stat"><div><b id="stRate">-</b>正答率</div><div><b id="stAns">0</b>回答数</div><div><b id="stRound">0</b>プレイ回数</div></div>
+  <div id="weak"></div>
+  <p class="sub">用語の解説を読んで、あてはまる用語を入力します。制限時間は1問<span id="limitTxt">10</span>秒で、時間切れは不正解です。時間内なら、間違えても何度でも答え直せます。</p>
+  <label for="num">問題数</label>
+  <select id="num"><option>10</option><option>20</option><option>50</option><option value="9999">全部</option></select>
+  <p class="sub" id="count"></p>
+  <button id="start">スタート</button>
+  <button class="ghost" id="addBtn">用語を追加</button>
+</section>
+
+<section id="adder" class="card hide">
+  <b>用語を追加</b>
+  <p class="sub">1行に「用語,解説,関連情報」の形で貼り付けます(関連情報は省略可)。別の答え方も正解にしたいときは、用語を「/」で区切ります。解説の文章の中に半角のカンマ(,)は使えません。</p>
+  <textarea id="bulk" rows="6"></textarea>
+  <p><button id="doAdd">追加</button><button class="ghost" id="closeAdd">閉じる</button></p>
+</section>
+
+<section id="quiz" class="card hide">
+  <div class="meta"><span id="prog"></span><span id="score"></span></div>
+  <div class="bar"><i id="barf" style="width:0"></i></div>
+  <div class="timer" id="timer" role="timer">
+    <span class="tnum" id="tnum">10.0秒</span>
+    <div class="tbar"><i id="tfill"></i></div>
+  </div>
+  <p class="sub" style="margin:8px 0 0">次の解説にあてはまる用語を入力してください。</p>
+  <div class="q" id="qtext"></div>
+  <div class="answer">
+    <input id="ans" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="用語を入力" aria-label="用語の解答">
+    <button id="submit">回答</button>
+  </div>
+  <div class="ety hide" id="ety"></div>
+  <p style="text-align:right"><button id="next" class="hide">次へ</button></p>
+</section>
+
+<section id="result" class="card hide">
+  <div class="big" id="final"></div>
+  <p id="msg" style="text-align:center"></p>
+  <div class="coinline" id="coinline"><span class="coin"></span><span id="coinNum">+0</span></div>
+  <div class="cdetail" id="cdetail"></div>
+  <div id="wrongBox"></div>
+  <button id="again">トップへ</button>
+  <button class="ghost" id="retry">間違えた問題だけやり直す</button>
+</section>
+</main>
+<div id="fx" aria-hidden="true"></div>
+
+<script>
+// ===== 設定 =====
+const TIME_LIMIT=20; // 1問の制限時間(秒)
+const CASE_SENSITIVE=false; // 英字の大文字と小文字を区別するか
+const RAW=`
+玉音放送,天皇が終戦を国民に伝えた放送を何というか。
+重光葵,日本の無条件降伏文書に署名した外務大臣は誰か。
+日本浪曼派,戦前・戦中に保守的なロマン主義を推進した文学グループを何というか。
+中野重治,戦後の民主主義文学運動に参加し、『村の家』などを著した作家は誰か。
+麦と兵隊,日中戦争を題材にし、石川達三が執筆した小説は何か。
+石川達三,戦時下の文学界で活躍し、『生きている兵隊』で問題提起を行った作家は誰か。
+日本文学報国会,戦時中に日本の文学者を統制するために設立された団体は何か。
+連合国軍最高司令官総司令部,第二次世界大戦後、日本の占領統治を行った連合国の司令部を何というか。
+マッカーサー,日本占領政策を指揮したアメリカの司令官は誰か。
+極東委員会,日本占領政策を決定するために設置された国際組織は何か。
+対日理事会,東京に設置され、GHQの活動を監督するために運営された国際組織は何か。
+間接統治,GHQが日本政府を通じて占領政策を実施した統治方式を何というか。
+東久邇宮稔彦,日本初の戦後内閣総理大臣を務めた人物は誰か。
+人権指令,GHQが発令し、治安維持法の廃止や政治犯の釈放を命じた指令は何か。
+プレス=コード,GHQが日本の新聞に対する検閲方針を定めた文書は何か。
+幣原喜重郎内閣,五大改革指令を受け、戦後初期の改革を進めた内閣は何か。
+五大改革,GHQが日本に命じた、婦人参政権の導入や労働組合の結成促進などの改革を何というか。
+教育制度の自由主義的改革,GHQが命じた、日本の教育制度を民主化するための政策は何か。
+神道指令,神道を国家から分離し、宗教の自由を保障するためにGHQが発令した指令は何か。
+人間宣言,昭和天皇が自身を神格化する立場を否定した宣言を何というか。
+公職追放,戦争協力者を公職から排除するためにGHQが実施した政策を何というか。
+極東国際軍事裁判所,戦争犯罪人を裁くために設置された国際的な裁判所は何か。
+東京裁判,極東国際軍事裁判所で行われた、日本の戦争責任を問う裁判を何というか。
+住友,財閥解体の対象となった大企業グループの一つは何か。
+財閥解体,戦後の民主化政策としてGHQが日本の経済集中を解消するために実施した政策は何か。
+コンツェルン,財閥を中心とする大企業グループを指す言葉は何か。
+持株会社整理委員会,財閥解体を実行するために設立された機関は何か。
+独占禁止法,経済の自由競争を促進するために制定された法律は何か。
+公正取引委員会,独占禁止法の運用を監督するために設置された機関は何か。
+過度経済力集中排除法,過度な経済力の集中を防止するために制定された法律は何か。
+農地改革,地主制度を解消し、小作人に土地を分配するために行われた改革は何か。
+農地調整法,農地改革を実施するために改正された法律は何か。
+自作農創設特別措置法,農地改革の一環として、小作人が土地を購入する際の条件を定めた法律は何か。
+農地委員会,農地改革を実施するために設置された地方組織は何か。
+農業協同組合,農業者の共同利益を図るために設立された組織は何か。
+日本自由党,戦後、吉田茂を中心に結成された保守政党は何か。
+日本進歩党,戦後の保守政党の一つで、幣原喜重郎らが所属していた党は何か。
+日本社会党,戦後の左派勢力を代表する政党は何か。
+日本共産党,戦後の日本で合法的に活動を再開した左翼政党は何か。
+女性参政権,GHQの指令により導入され、戦後初の選挙で女性が行使できた権利は何か。
+吉田茂,戦後の日本復興を指導し、内閣総理大臣を務めた人物は誰か。
+労働三法,労働基準法、労働組合法、労働関係調整法の3つを総称して何というか。
+労働組合法,労働者が団結し、団体交渉や争議行為を行う権利を保障するために制定された法律は何か。
+労働関係調整法,労働争議の調整を目的とし、労働委員会による調停や仲裁を規定した法律は何か。
+労働基準法,労働時間や賃金などの最低基準を定めた法律は何か。
+労働省,労働政策を管轄するために戦後設立された省庁は何か。
+日本労働組合総同盟(総同盟),戦後の日本で設立された労働組合の全国組織は何か。
+教育基本法,戦後、日本の教育の基本方針を定めた法律は何か。
+学校教育法,戦後の教育制度を具体化し、学校の種類や構造を定めた法律は何か。
+教育委員会,地方自治体に設置され、教育行政を担当する機関は何か。
+公選制,教育委員会の委員を住民の投票で選出する制度を何というか。
+憲法問題調査委員会,日本国憲法制定に向けた調査を行った機関は何か。
+高野岩三郎,憲法問題調査委員会の委員長を務めた社会学者は誰か。
+日本国憲法,1947年に施行された、日本の基本法は何か。
+マッカーサー草案,日本国憲法の制定にあたりGHQが提示した草案を何というか。
+主権在民,日本国憲法における、国民が最高の権力を持つという原則を何というか。
+戦争の放棄,日本国憲法第9条で規定された、戦争を手段としないことを何というか。
+象徴天皇制,天皇が日本国および国民統合の象徴として位置づけられる制度を何というか。
+国会,日本国憲法で最高機関と定められた立法機関は何か。
+戸主制,戦後の民法改正で廃止された、家の長としての権限を持つ制度は何か。
+大逆罪,戦後の刑法改正で廃止された、天皇や皇族に対する罪を指す法律は何か。
+地方自治法,地方公共団体の組織や運営を定めた法律は何か。
+公選,地方自治法で規定された、地方自治体の首長や議員を住民が選挙で選ぶ制度は何か。
+自治体警察,地方自治体が設置した警察組織を何というか。
+金融緊急措置令,戦後のインフレ抑制を目的に、預金封鎖や新円切替を実施するために制定された法令は何か。
+預金封鎖,金融緊急措置令に基づき、旧円の引き出しを制限した措置を何というか。
+新円,戦後、日本で導入された新しい通貨単位を何というか。
+傾斜生産方式,戦後の経済復興を目的に、石炭や鉄鋼など特定の産業に資源を集中させた政策を何というか。
+復興金融金庫,傾斜生産方式を支援するために設立された金融機関は何か。
+買出し,戦後、食糧不足を補うために都市部の住民が農村で直接物資を調達する行動を何というか。
+引揚げ,戦後、日本の植民地や占領地から帰還した日本人の移動を何というか。
+二・一ゼネスト,1947年、労働組合が計画した大規模なゼネラルストライキを何というか。
+片山哲,日本初の社会党内閣を率いた首相は誰か。
+国民協同党,戦後の日本で片山内閣に参加した中道的な政党は何か。
+芦田均,昭和電工事件で辞職した内閣総理大臣は誰か。
+昭和電工事件,戦後の日本で起きた大規模な汚職事件は何か。
+国際連合,第二次世界大戦後、国際平和と安全の維持を目的に設立された組織は何か。
+安全保障理事会,国際連合で、平和と安全に関する主要な決定を行う機関は何か。
+トルーマン,冷戦初期のアメリカ大統領で、「トルーマン・ドクトリン」を発表した人物は誰か。
+マーシャル＝プラン,戦後のヨーロッパ復興を目的にアメリカが実施した経済援助計画は何か。
+経済相互援助会議,ソ連が東欧諸国の経済協力を目的に設立した組織は何か。
+北大西洋条約機構,1949年に設立された、西側諸国の集団安全保障機構は何か。
+ワルシャワ条約機構,ソ連と東欧諸国が結成した軍事同盟は何か。
+冷戦,第二次世界大戦後のアメリカとソ連の対立を何というか。
+毛沢東,中華人民共和国を建国した中国共産党の指導者は誰か。
+朝鮮民主主義人民共和国,1948年に北朝鮮に成立した社会主義国家は何か。
+経済安定九原則,ドッジが提案した、日本の経済安定化のための政策は何か。
+ドッジ,日本経済再建のための財政緊縮策「ドッジ・ライン」を策定したアメリカ人は誰か。
+ドッジ=ライン,日本経済を安定化させるための財政緊縮策を何というか。
+単一為替レート,ドッジ=ラインの一環として設定された1ドル=360円の為替レートを何というか。
+シャウブ,日本の税制改革を指導したアメリカの経済顧問は誰か。
+占領地行政救済資金,日本の復興にアメリカが提供した経済援助資金は何か。
+政令201号,朝鮮戦争中、ストライキを禁止するために発布された政令は何か。
+朝鮮戦争,1950年に北朝鮮と韓国の間で勃発した戦争は何か。
+北緯38度線,朝鮮戦争前に朝鮮半島を南北に分けた境界線は何か。
+板門店,朝鮮戦争の休戦協定が調印された場所はどこか。
+警察予備隊,朝鮮戦争中に日本で設立された自衛隊の前身となる組織は何か。
+公職追放解除,戦後、公職追放を解除し、追放された者が公職に復帰できるようにした措置を何というか。
+レッドパージ,戦後の冷戦下で共産主義者を排除するために行われた政策は何か。
+日本労働組合総評議会,戦後、日本の主要な労働組合の全国組織は何か。
+特需景気,朝鮮戦争に伴う日本の輸出需要の増加により起こった好景気を何というか。
+繊維,朝鮮戦争時に日本で輸出の中心となった工業製品は何か。
+ダレス,サンフランシスコ平和条約締結時のアメリカの外交官は誰か。
+全面講和論,すべての関係国と講和条約を結ぶべきだと主張された論は何か。
+単独講和論,一部の国と先に講和を結ぶべきだと主張された論は何か。
+サンフランシスコ講和会議,日本が独立を回復するために行われた国際会議は何か。
+サンフランシスコ平和条約,1951年、日本が連合国と締結した独立回復のための条約は何か。
+インド,サンフランシスコ平和条約に調印しなかったが、後に個別に講和条約を結んだアジアの国はどこか。
+ソ連,サンフランシスコ平和条約に調印せず、冷戦構造の一端を形成した国はどこか。
+中華民国,サンフランシスコ平和条約締結後、日本が日華平和条約を結んだ国はどこか。
+日華平和条約,1952年、日本が中華民国（台湾）と締結した平和条約は何か。
+小笠原諸島,サンフランシスコ平和条約により、アメリカの施政下に置かれた日本の領土はどこか。
+奄美諸島,1953年、日本に返還された南西諸島の一部はどこか。
+日米安全保障条約,1951年に締結され、日本とアメリカが相互防衛義務を負うこととなった条約は何か。
+極東,日米安全保障条約で、日本が防衛義務を負う地域はどこか。
+日米行政協定,日米安全保障条約に基づき、在日米軍の駐留条件を定めた協定は何か。
+逆コース,戦後の占領政策が民主化から保守的な路線に転換した動きを何というか。
+国際通貨基金,為替の安定と国際貿易の促進を目的として設立された国際組織は何か。
+世界銀行,発展途上国への融資を目的とする国際機関は何か。
+保安隊,自衛隊の前身で、1952年に設立された組織は何か。
+MSA協定,日本の防衛力増強のためにアメリカから経済援助を受けることを定めた協定は何か。
+防衛庁,1954年に設立された、日本の防衛行政を統括する機関は何か。
+自衛隊,1954年、防衛庁の下で設立された日本の軍事組織は何か。
+警備隊,保安隊の後継組織で、海上自衛隊の前身となった組織は何か。
+血のメーデー事件,1952年、東京で起きたデモ隊と警察の衝突事件を何というか。
+破壊活動防止法,暴力的な破壊活動を取り締まるために制定された法律は何か。
+公安調査庁,破壊活動防止法に基づき設置された調査機関は何か。
+内灘村,米軍の射爆場設置に対する反対運動が起きた石川県の市町村はどこか。
+砂川町,米軍基地拡張計画に反対する住民運動が起きた東京都の市町村はどこか。
+第五福龍丸事件,1954年、アメリカの水爆実験で日本の漁船が被ばくした事件は何か。
+原水爆禁止運動,核兵器の廃絶を求める国際的な運動を何というか。
+原水爆禁止世界大会,核兵器廃絶を訴えるために日本で開催された大会は何か。
+造船疑獄事件,戦後の日本で発生した、大物政治家が関与した汚職事件は何か。
+日本民主党,鳩山一郎を中心に結成された戦後の保守政党は何か。
+鳩山一郎,戦後日本の初の自由民主党内閣を率いた政治家は誰か。
+鈴木茂三郎,日本社会党の委員長を務めた戦後日本の政治家は誰か。
+自由民主党,1955年、保守合同によって結成された日本の保守政党は何か。
+保守合同,自由党と日本民主党が統合し、自由民主党を結成した動きを何というか。
+55年体制,自由民主党が長期間与党として支配した日本の政治体制を何というか。
+鳩山一郎内閣,日ソ共同宣言を調印し、日本の国際連合加盟を実現した内閣は何か。
+日ソ共同宣言,1956年、日本とソ連が国交を回復した宣言は何か。
+ブルガーニン,日ソ共同宣言に署名したソ連の指導者は誰か。
+神武景気,1950年代、日本経済が急成長した時期を指す言葉は何か。
+経済白書,1956年、「もはや戦後ではない」と記述された日本の経済報告書は何か。
+岸信介内閣,新安保条約を締結し、安保闘争の中で辞職した内閣は何か。
+安保闘争,新安保条約に反対する大規模な運動を何というか。
+アイゼンハワー,新安保条約締結時のアメリカ大統領は誰か。
+日米相互協力及び安全保障条約(新安保条約),1960年に締結された、日米安全保障条約の改定版は何か。
+事前協議,新安保条約で、日本の領土が戦争に利用される際に必要とされる協議を何というか。
+民主社会党,55年体制下で結成された中道左派政党は何か。
+岩戸景気,1958年から1961年まで続いた、日本の経済成長期を指す言葉は何か。
+エネルギー革命,石炭から石油へのエネルギー源の転換を進めた時期を何というか。
+三池争議,1960年に発生した、日本最大級の炭鉱労働争議を何というか。
+アジア・アフリカ会議,1955年、非同盟主義を掲げたアジアとアフリカの新興独立国が集まった会議は何か。
+平和共存政策,冷戦期にソ連が提唱した、資本主義国と社会主義国が共存するという外交方針は何か。
+部分的核実験禁止条約,1963年、地下を除く核実験を禁止した国際条約は何か。
+ベトナム戦争,1960年代から1970年代にかけて、アメリカが介入した東南アジアの戦争は何か。
+文化大革命,1966年に毛沢東が主導した、中国国内の社会主義革命運動を何というか。
+ヨーロッパ共同体,1967年に成立した、欧州諸国の経済統合を目指す組織は何か。
+池田勇人内閣,「所得倍増計画」を掲げて高度経済成長を推進した日本の内閣は何か。
+所得倍増,10年間で国民所得を2倍にすることを目標にした日本の経済計画は何か。
+農業基本法,1961年、日本の農業の近代化と農家の所得向上を目指して制定された法律は何か。
+太平洋ベルト地帯,日本の太平洋岸に広がる工業地帯を指す言葉は何か。
+LT貿易,1962年、日本と中国が政府間協定を経ずに実施した貿易を何というか。
+オリンピック東京大会,1964年に日本で開催された国際的なスポーツイベントは何か。
+オリンピック景気,東京オリンピック開催に伴う公共投資で日本経済が好況となった現象を何というか。
+GATT11条国,関税および貿易に関する一般協定（GATT）において、輸入制限を撤廃した国を何というか。
+IMF8条国,外貨取引の自由化を行ったIMF加盟国を何というか。
+経済協力開発機構,日本が1964年に加盟した、経済協力と発展を目的とする国際組織は何か。
+佐藤栄作内閣,日韓基本条約の締結や沖縄返還を実現した日本の内閣は何か。
+日韓基本条約,1965年、日本と韓国が国交正常化のために締結した条約は何か。
+朴正煕,日韓基本条約締結時の韓国大統領は誰か。
+琉球政府,沖縄が日本に返還される前に、アメリカ施政下で自治を行っていた政府は何か。
+屋良朝苗,沖縄返還後、初の沖縄県知事に選出された人物は誰か。
+佐藤栄作,日本で初めてノーベル平和賞を受賞した首相は誰か。
+ジョンソン,沖縄返還に向けて交渉を行ったアメリカの大統領は誰か。
+ニクソン,沖縄返還協定を締結したアメリカの大統領は誰か。
+日米共同声明,1969年、沖縄返還を正式に発表した声明は何か。
+核抜き,沖縄返還に際して掲げられた、核兵器を持ち込まない方針を何というか。
+沖縄返還協定,1972年、沖縄が日本に返還された際に締結された条約は何か。
+高度経済成長期,1955年から1973年にかけて日本経済が急成長した時代を何というか。
+いざなぎ景気,高度経済成長期に記録された、日本史上最長の好景気を何というか。
+消費革命,高度経済成長期に日本で進んだ、消費者行動や生活様式の変化を何というか。
+三種の神器,高度経済成長期に家庭普及が進んだ3つの家電製品(冷蔵庫、洗濯機、白黒テレビ)をまとめて何というか。
+自家用車,高度経済成長期に普及し、生活の象徴となった移動手段は何か。
+カラーテレビ,高度経済成長期に普及した、家電製品の一つは何か。
+公害,高度経済成長期に深刻化した環境汚染問題を指す言葉は何か。
+新潟水俣病,新潟県で発生した、化学工場の排水が原因の公害病を何というか。
+四日市ぜんそく,三重県で発生した、大気汚染が原因の公害病を何というか。
+水俣病,熊本県で発生した、有機水銀中毒による公害病を何というか。
+イタイイタイ病,富山県で発生した、カドミウム汚染による公害病を何というか。
+公害対策基本法,日本で初めて環境汚染を防止するために制定された法律は何か。
+環境庁,1971年に設置された、日本の環境問題を統括する行政機関は何か。
+革新自治体,1960年代から1970年代にかけて、革新勢力が支配した地方自治体を何というか。
+美濃部亮吉,革新自治体の代表的な知事で、東京都知事を務めた人物は誰か。
+新日本製鉄,日本で初めての大型製鉄会社として1960年代に誕生した企業は何か。
+六大企業集団,戦後の日本で形成された三菱、三井、住友などの主要企業グループを指す言葉は何か。
+日本的経営,終身雇用、年功序列、企業別労働組合を特徴とする日本の経営スタイルを何というか。
+集団就職,高度経済成長期に農村から都市部への若年労働力移動を促進した制度を何というか。
+減反政策,米の生産過剰を抑えるために導入された農業政策を何というか。
+三ちゃん農業,家族農業で、じいちゃん、ばあちゃん、かあちゃんが中心となる形態を何というか。
+核家族,親と未婚の子どもだけで構成される家族の形態を何というか。
+東海道新幹線,1964年に開業した、日本初の高速鉄道は何か。
+名神高速道路,1963年に開通した、日本初の高速自動車道路は何か。
+ニクソン＝ショック,1971年、アメリカが金・ドル交換停止を発表した出来事を何というか。
+金・ドル交換停止,ニクソン＝ショックで発表された、金とドルの交換を停止する政策を何というか。
+田中角栄内閣,日本列島改造論を掲げ、日中国交正常化を実現した内閣は何か。
+日本列島改造論,田中角栄が提唱した、日本全国の経済開発計画を何というか。
+日中共同声明,1972年に日本と中国が国交正常化を発表した声明を何というか。
+日中国交正常化,1972年に日本と中華人民共和国が国交を回復した出来事を何というか。
+周恩来,日中国交正常化に尽力した中国の首相は誰か。
+変動相場制,ニクソン＝ショック以降、各国が採用した為替制度は何か。
+円高,変動相場制の下で、円の価値が上昇する現象を何というか。
+第1次石油危機,1973年、石油価格が急上昇し、日本経済に大きな影響を与えた出来事は何か。
+第4次中東戦争,第1次石油危機のきっかけとなった、イスラエルとアラブ諸国の戦争は何か。
+アラブ石油輸出国機構,第1次石油危機の際、石油価格の引き上げを主導した組織は何か。
+狂乱物価,第1次石油危機の影響で、日本で物価が急上昇した現象を何というか。
+三木武夫内閣,ロッキード事件が発覚した際の日本の内閣は何か。
+先進国首脳会議,主要先進国の首脳が集まる国際会議を何というか。
+ロッキード事件,日本の首相が関与したとされる、1976年の大型汚職事件を何というか。
+日中平和友好条約,1978年に日本と中国が締結した平和条約は何か。
+第2次石油危機,1979年、イラン革命の影響で発生した石油価格の急上昇を何というか。
+アフガニスタン侵攻,1979年、ソ連が行った軍事行動は何か。
+第2次臨時行政調査会,中曽根内閣の下で設置され、行政改革を推進した機関は何か。
+中曽根康弘内閣,「戦後政治の総決算」を掲げた日本の内閣は何か。
+戦後政治の総決算,中曽根内閣が掲げた、戦後の政治や経済構造を見直すスローガンは何か。
+国鉄,中曽根内閣の改革の一環で分割・民営化された日本の鉄道事業は何か。
+男女雇用機会均等法,1985年に制定された、男女の平等な雇用機会を確保する法律は何か。
+減量経営,バブル経済崩壊後の日本企業が採用した、効率化を目的とする経営方針を何というか。
+政府開発援助,日本が発展途上国に対して行う経済援助を何というか。
+双子の赤字,アメリカが1980年代に直面した、財政赤字と貿易赤字の問題を何というか。
+黒字,日本が貿易や経常収支で記録した、収入が支出を上回る状態を何というか。
+貿易摩擦,日本とアメリカなど他国との間で、貿易不均衡を原因に発生した経済問題を何というか。
+GATT,関税および貿易に関する一般協定の略称で、自由貿易を促進するための国際協定は何か。
+牛肉,貿易摩擦の原因の一つで、日本が関税を高く設定していた食品は何か。
+プラザ合意,1985年、円高ドル安を目指して主要国が合意した為替政策を何というか。
+5カ国蔵相・中央銀行総裁会議,プラザ合意が行われた、主要国の経済政策を調整するための会議を何というか。
+バブル経済,1980年代後半から1990年代初頭にかけて、日本で地価や株価が急上昇した経済現象を何というか。
+消費税法,1989年に日本で導入された、消費に対して課税する法律は何か。
+リクルート事件,1980年代に発覚した、政財界を巻き込んだ大型汚職事件を何というか。
+ゴルバチョフ,ソ連の指導者で、ペレストロイカとグラスノスチを進めた人物は誰か。
+ベルリンの壁,1989年に崩壊し、東西冷戦の終結を象徴した構造物は何か。
+独立国家共同体,ソ連崩壊後に結成された旧ソ連諸国の連合体を何というか。
+宮沢喜一内閣,バブル崩壊後の日本経済再建を担い、PKO協力法を成立させた内閣は何か。
+湾岸戦争,1991年、イラクによるクウェート侵攻をきっかけに勃発した戦争は何か。
+PKO協力法,国連平和維持活動への日本の参加を定めた法律は何か。
+カンボジア,日本がPKO協力法の下で初めて国連平和維持活動に参加した国はどこか。
+佐川急便事件,政治家への不正献金問題が発覚した1990年代のスキャンダルを何というか。
+細川護熙内閣,55年体制が崩壊した後、日本新党を中心に成立した内閣は何か。
+日本新党,細川護熙が設立した、政治改革を目指した政党は何か。
+村山富市内閣,自社さ連立政権を構築し、村山談話を発表した内閣は何か。
+村山談話,戦後50周年を機に、戦争責任について公式に謝罪した日本政府の声明は何か。
+橋本龍太郎内閣,行財政改革や消費税率引き上げを進めた日本の内閣は何か。
+小渕恵三内閣,「IT革命」を推進し、九州・沖縄サミットを開催した内閣は何か。
+京都議定書,地球温暖化対策として、1997年に締結された国際条約は何か。
+小泉純一郎内閣,郵政民営化を推進し、構造改革を掲げた内閣は何か。
+湯川秀樹,日本人初のノーベル物理学賞受賞者は誰か。
+朝永振一郎,素粒子理論でノーベル物理学賞を受賞した日本の物理学者は誰か。
+江崎玲於奈,トンネル効果でノーベル物理学賞を受賞した日本の物理学者は誰か。
+福井謙一,フロンティア軌道理論でノーベル化学賞を受賞した日本の化学者は誰か。
+利根川進,免疫遺伝学でノーベル生理学・医学賞を受賞した日本の学者は誰か。
+大江健三郎,ノーベル文学賞を受賞した日本の作家は誰か。
+丸山真男,戦後日本の政治思想をリードした学者は誰か。
+川島武宜,『日本社会の家族的構造』で知られる法社会学者は誰か。
+大塚久雄,『近代化と資本主義』を著した経済学者は誰か。
+文化財保護法,戦後日本で文化財の保護を目的に制定された法律は何か。
+文化庁,文化財保護や文化政策を所管する行政機関は何か。
+井上靖,『しろばんば』で知られる日本の作家は誰か。
+大岡昇平,『俘虜記』で知られる日本の作家は誰か。
+野間宏,『真空地帯』で知られる戦後日本の文学者は誰か。
+黒澤明,『羅生門』で世界的に評価された日本の映画監督は誰か。
+満口健二,1960年代の日本の哲学者で、近代思想の批判で知られる人物は誰か。
+テレビ放送,1953年に日本で開始された、視聴覚メディアは何か。
+リンゴの唄,戦後、日本で最初に流行した曲は何か。
+手塚治虫,『鉄腕アトム』で知られる日本の漫画家は誰か。
+大阪万博,1970年、大阪で開催された国際博覧会は何か。
+`;
+
+const KEY="nihonshi_stats_v1",XKEY="nihonshi_extra_v1",CKEY="coins_v1";
+// ===== ミッション用の記録: 1回答ごとに、日付・教科ごとの回答数と正解数を残す =====
+// コインを一度だけ0に戻す(戻したあとは印が付き、二度とは戻りません)
+try{if(!localStorage.getItem("coins_reset_v2")){localStorage.setItem("coins_v1","0");localStorage.setItem("coins_reset_v2","1")}}catch(e){}
+function coinLog(d){try{if(!d)return;const k="coin_log_v1",l=JSON.parse(localStorage.getItem(k)||"{}"),t=new Date(Date.now()+10800000),y=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");l[y]=(l[y]||0)+d;const ks=Object.keys(l).sort();while(ks.length>70)delete l[ks.shift()];localStorage.setItem(k,JSON.stringify(l))}catch(e){}}
+function missionLog(id,ok){
+  try{
+    const p=n=>String(n).padStart(2,"0"),dk=d=>d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
+    const L=JSON.parse(localStorage.getItem("mission_log_v1"))||{},t=dk(new Date(Date.now()+10800000));
+    const r=L[t]||(L[t]={a:0,o:0,q:{}}),q=r.q[id]||(r.q[id]={a:0,o:0});
+    r.a++;q.a++;if(ok){r.o++;q.o++}
+    const old=new Date(Date.now()+10800000);old.setDate(old.getDate()-21);const lim=dk(old);
+    Object.keys(L).forEach(k=>{if(k<lim)delete L[k]});
+    localStorage.setItem("mission_log_v1",JSON.stringify(L));
+  }catch(e){}
+}
+function addDaily(ok){
+  const d=new Date(Date.now()+10800000),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const m=rd("daily_v1",{});
+  const r=m[k]||(m[k]={ans:0,ok:0});
+  r.ans++;if(ok)r.ok++;
+  wr("daily_v1",m);
+  missionLog(KEY,ok);
+}
+const WORDS=[];
+// 1行: 用語(「/」で別解),解説,関連情報
+function parse(text){let n=0;text.split("\n").forEach(l=>{const a=l.indexOf(",");if(a<1)return;const b=l.indexOf(",",a+1);const names=l.slice(0,a).split("/").map(s=>s.trim()).filter(Boolean),j=(b>0?l.slice(a+1,b):l.slice(a+1)).trim(),y=b>0?l.slice(b+1).trim():"";if(names.length&&j){WORDS.push({e:names[0],names,j,y:y||"関連情報はまだ登録されていません。"});n++}});return n}
+parse(RAW);
+function rd(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let extra=rd(XKEY,"");if(typeof extra==="string"&&extra)parse(extra);
+let stats=rd(KEY,{ans:0,ok:0,rounds:0,w:{}});
+
+// コインの保存(0より下にはならない)
+function getCoins(){try{return Math.min(9999999,Math.max(0,parseInt(localStorage.getItem(CKEY))||0))}catch(e){return 0}}
+function setCoins(v){try{localStorage.setItem(CKEY,String(Math.min(9999999,v)))}catch(e){}}
+
+const $=id=>document.getElementById(id);
+function show(id){["setup","quiz","result"].forEach(s=>$(s).classList.toggle("hide",s!==id))}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let qs=[],idx=0,right=0,wrong=[],locked=false;
+$("limitTxt").textContent=TIME_LIMIT;
+
+// 答えの照合: 全角/半角・空白・中点・ひらがな/カタカナの違いは同じものとして扱う
+function norm(s){
+  let x=String(s).normalize("NFKC");
+  if(!CASE_SENSITIVE)x=x.toLowerCase();
+  return x
+    .replace(/[\s・･·.,、。．，-]/g,"")
+    .replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
+}
+
+function renderStats(){
+  $("stRate").textContent=stats.ans?Math.round(stats.ok/stats.ans*100)+"%":"-";
+  $("stAns").textContent=stats.ans;$("stRound").textContent=stats.rounds;
+  $("count").textContent="登録用語数: "+WORDS.length+"語"+(WORDS.length?"":"(用語を追加してください)");
+  const weak=Object.entries(stats.w).filter(([k,v])=>v.n>0).map(([k,v])=>({k,n:v.n,r:v.n/(v.c+v.n)})).sort((a,b)=>b.r-a.r||b.n-a.n).slice(0,5);
+  $("weak").innerHTML=weak.length?"<b>苦手な用語</b><ul>"+weak.map(x=>"<li>"+esc(x.k)+"(間違い"+x.n+"回)</li>").join("")+"</ul>":"";
+}
+renderStats();
+
+// 間違えた用語ほど出やすい、重みつきのランダム選び(重み1〜3倍)
+function pickWords(n){
+  return WORDS.map(w=>{
+    const r=stats.w[w.e]||{c:0,n:0};
+    const s=Math.max(0,r.n-0.5*r.c);
+    const wt=1+Math.min(s,4)*0.5;
+    return {w,k:Math.pow(Math.random(),1/wt)};
+  }).sort((a,b)=>b.k-a.k).slice(0,n).map(x=>x.w);
+}
+
+// ===== 制限時間のタイマー =====
+let timer=null,deadline=0,retryShown=false;
+function clearTimer(){if(timer){clearInterval(timer);timer=null}}
+function drawTimer(rem){
+  const r=Math.max(0,rem);
+  $("tnum").textContent="残り "+(r/1000).toFixed(1)+"秒";
+  $("tfill").style.width=(r/(TIME_LIMIT*1000)*100)+"%";
+  $("timer").classList.toggle("low",r<=3000);
+}
+function startTimer(){
+  clearTimer();
+  deadline=Date.now()+TIME_LIMIT*1000;
+  drawTimer(TIME_LIMIT*1000);
+  timer=setInterval(()=>{
+    const rem=deadline-Date.now();
+    if(rem<=0){drawTimer(0);judge($("ans").value,true)}else drawTimer(rem);
+  },50);
+}
+
+function start(list){
+  if(!WORDS.length)return;
+  qs=list?shuffle(list.slice()):shuffle(pickWords(Math.min(+$("num").value,WORDS.length)));
+  idx=0;right=0;wrong=[];show("quiz");ask();
+}
+function ask(){
+  locked=false;retryShown=false;clearTimer();
+  $("next").classList.add("hide");$("ety").classList.add("hide");
+  const w=qs[idx];
+  $("prog").textContent=(idx+1)+" / "+qs.length;$("score").textContent="正解 "+right;
+  $("barf").style.width=(idx/qs.length*100)+"%";
+  $("qtext").textContent=w.j;
+  const inp=$("ans");inp.value="";inp.disabled=false;inp.className="";$("submit").disabled=false;
+  inp.focus();
+  startTimer();
+}
+function effect(ok){
+  const fx=$("fx");fx.innerHTML="";const m=document.createElement("div");m.className="mark "+(ok?"o":"x");fx.appendChild(m);
+  setTimeout(()=>{if(fx.contains(m))fx.removeChild(m)},450);
+}
+function addLine(parent,text){parent.appendChild(document.createElement("br"));parent.appendChild(document.createTextNode(text))}
+
+// 判定(timeout=true のときは入力内容にかかわらず不正解)
+function judge(typed,timeout){
+  if(locked)return;
+  const w=qs[idx],inp=$("ans");
+  const ok=!timeout&&w.names.some(n=>norm(n)===norm(typed));
+  if(!ok&&!timeout){ // 時間内なら、まちがえても何度でも答え直せる(タイマーはそのまま進む)
+    locked=false;retryShown=true;
+    const ety=$("ety");ety.innerHTML="";ety.classList.remove("note");
+    const b=document.createElement("b");b.textContent="ちがいます。時間内なら何度でも答え直せます";ety.appendChild(b);
+    ety.classList.remove("hide");effect(false);
+    inp.classList.add("ng");inp.focus();inp.select();
+    return;
+  }
+  locked=true;clearTimer();
+  inp.disabled=true;$("submit").disabled=true;inp.classList.add(ok?"ok":"ng");
+  const rec=stats.w[w.e]||(stats.w[w.e]={c:0,n:0});
+  stats.ans++;effect(ok);addDaily(ok);
+  if(ok){right++;stats.ok++;rec.c++;$("score").textContent="正解 "+right;wr(KEY,stats);setTimeout(advance,500)}
+  else{
+    rec.n++;wrong.push(w);wr(KEY,stats);
+    const ety=$("ety");ety.innerHTML="";
+    const b=document.createElement("b");b.textContent="正解: "+w.names.join(" / ");ety.appendChild(b);
+    const t=typed.trim();
+    addLine(ety,timeout?"時間切れです"+(t?"(入力: "+t+")":""):"あなたの答え: "+t);
+    addLine(ety,"関連情報: "+w.y);
+    ety.classList.remove("hide");
+    $("next").textContent=idx===qs.length-1?"結果を見る":"次へ";$("next").classList.remove("hide");$("next").focus();
+  }
+}
+function trySubmit(){
+  const v=$("ans").value;
+  if(!v.trim()){$("ans").focus();return} // 空のままでは回答にしない
+  judge(v,false);
+}
+$("submit").onclick=trySubmit;
+// 日本語入力の変換確定のEnterでは回答しない
+$("ans").addEventListener("input",()=>{$("ans").classList.remove("ng");if(retryShown){$("ety").classList.add("hide");retryShown=false}});
+$("ans").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();trySubmit()}});
+
+function advance(){idx++;idx<qs.length?ask():finish()}
+$("next").onclick=advance;
+
+// コインが飛び散る演出
+function burst(n){
+  for(let i=0;i<n;i++){
+    const c=document.createElement("span");c.className="coin cfly";
+    c.style.setProperty("--dx",(Math.random()*120-60)+"px");
+    c.style.setProperty("--dn",(40+Math.random()*60)+"px");
+    c.style.animationDelay=(Math.random()*.2)+"s";
+    document.body.appendChild(c);setTimeout(()=>c.remove(),1300);
+  }
+}
+
+// 結果画面のコイン表示(数字が増えていく)
+function showCoins(gain,real,total){
+  const num=$("coinNum");
+  $("coinline").className="coinline "+(gain>=0?"gain":"loss");
+  $("cdetail").textContent="正解 "+right+"問×5 − ミス "+wrong.length+"問×3 / 所持コイン "+total+(real!==gain?(gain>0?"(上限は9999999です)":"(0より下にはなりません)"):"");
+  const t0=performance.now();
+  (function step(t){const k=Math.min(1,(t-t0)/600),v=Math.round(gain*k);num.textContent=(v>0?"+":"")+v;if(k<1)requestAnimationFrame(step)})(t0);
+  if(gain>0)burst(Math.min(8,3+Math.floor(gain/20)));
+}
+
+function finish(){
+  clearTimer();
+  stats.rounds++;wr(KEY,stats);renderStats();
+  show("result");$("barf").style.width="100%";
+  const p=Math.round(right/qs.length*100);
+  $("final").textContent=right+" / "+qs.length+"("+p+"%)";
+  $("msg").textContent=p>=90?"すばらしい!":p>=70?"いい調子です。":"間違えた用語を解説と一緒に復習しましょう。";
+  $("wrongBox").innerHTML=wrong.length?"<ul>"+wrong.map(w=>"<li><b>"+esc(w.names.join(" / "))+"</b> … "+esc(w.j)+"<br><span class='sub'>"+esc(w.y)+"</span></li>").join("")+"</ul>":"";
+  $("retry").classList.toggle("hide",!wrong.length);
+  // コイン: 正解1問+5、ミス1問−3
+  const gain=right*5-wrong.length*3,before=getCoins(),after=Math.min(9999999,Math.max(0,before+gain));
+  setCoins(after);coinLog(after-before);showCoins(gain,after-before,after);
+}
+$("start").onclick=()=>start();
+$("again").onclick=()=>{show("setup");renderStats()};
+$("retry").onclick=()=>start(wrong.slice());
+$("addBtn").onclick=()=>$("adder").classList.remove("hide");
+$("closeAdd").onclick=()=>$("adder").classList.add("hide");
+$("doAdd").onclick=()=>{const t=$("bulk").value;const n=parse(t);if(n){extra=(typeof extra==="string"?extra:"")+"\n"+t;wr(XKEY,extra)}$("bulk").value="";renderStats();alert(n+"語を追加しました")};
+</script>
+</body>
+</html>

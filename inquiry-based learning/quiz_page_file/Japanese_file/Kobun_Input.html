@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>古文単語 入力クイズ</title>
+<style>
+:root{--blue:#2d8cf0;--blue-dk:#1b5fc0;--navy:#17365f;--sky:#e3f3ff;--red:#e11d2e;--ok:#1f9d63;--ng:#d6453b;--okbg:rgba(220,250,234,.92);--ngbg:rgba(255,230,226,.94)}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;color:var(--navy);background:var(--sky);line-height:1.6}
+
+/* 背景画像(ホームと同じ) */
+.bg{position:fixed;inset:0;z-index:-1;background:url("../picture/background.png") center/cover no-repeat,linear-gradient(160deg,#b9e3ff 0%,#e9f6ff 55%,#fff 100%)}
+.bg::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.18)}
+
+/* 上のバー */
+.head{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:0 auto;padding:14px 16px 0}
+.back{display:inline-block;padding:7px 20px;background:rgba(255,255,255,.78);color:var(--navy);text-decoration:none;font-weight:700;border-left:6px solid var(--blue);box-shadow:0 4px 14px rgba(30,90,160,.2);backdrop-filter:blur(6px);transform:skewX(-8deg)}
+.back span,.ttl span{display:inline-block;transform:skewX(8deg)}
+.back:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.ttl{padding:8px 22px;background:rgba(45,140,240,.88);color:#fff;font-weight:700;letter-spacing:.06em;box-shadow:0 4px 14px rgba(30,90,160,.2);transform:skewX(-8deg)}
+
+main{max-width:760px;margin:0 auto;padding:14px 16px 48px}
+
+/* パネル(半透明) ← .72 を小さくするともっと透ける */
+.card{background:rgba(255,255,255,.72);border:2px solid rgba(255,255,255,.9);border-left:8px solid var(--blue);border-radius:4px 18px 4px 18px;padding:18px;margin-bottom:14px;box-shadow:0 4px 16px rgba(30,90,160,.18);backdrop-filter:blur(8px)}
+label{display:block;margin:10px 0 4px;font-weight:700;font-size:.9rem}
+select,textarea{width:100%;padding:9px;border:1px solid #bcd8f0;border-radius:8px;background:rgba(255,255,255,.88);color:var(--navy);font:inherit}
+
+/* ボタン */
+button{font:inherit;cursor:pointer;font-weight:700;border-radius:12px;border:2px solid #fff;background:linear-gradient(160deg,#5cb2ff,var(--blue-dk));color:#fff;padding:10px 20px;margin-right:6px;box-shadow:0 0 0 2px var(--blue),0 4px 8px rgba(30,90,160,.3);transition:transform .15s}
+button:hover{transform:translateY(-2px)}
+button:disabled{opacity:.55;cursor:default;transform:none}
+button.ghost{background:rgba(255,255,255,.8);color:var(--blue-dk)}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+
+/* 問題(用語の解説) */
+.q{font-size:1.2rem;font-weight:700;text-align:left;line-height:1.9;margin:10px 0 14px;padding:16px 14px;background:rgba(255,255,255,.6);border-top:3px solid var(--blue);border-bottom:3px solid var(--blue);word-break:break-word}
+
+/* 制限時間 */
+.timer{display:flex;align-items:center;gap:12px;margin:12px 0 4px}
+.tnum{min-width:5.2em;font-weight:700;font-size:1.05rem;font-variant-numeric:tabular-nums;color:var(--blue-dk)}
+.tbar{flex:1;height:12px;background:rgba(255,255,255,.75);border-radius:6px;overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--blue),#5cc2ff)}
+.timer.low .tnum{color:var(--red)}
+.timer.low .tbar i{background:linear-gradient(90deg,#ff9a8a,var(--red))}
+
+/* 解答の入力欄 */
+.answer{display:flex;gap:8px;align-items:stretch}
+.answer input{flex:1;min-width:0;padding:12px 14px;font:inherit;font-size:1.2rem;font-weight:700;color:var(--navy);background:rgba(255,255,255,.95);border:2px solid #bcd8f0;border-left:6px solid var(--blue);border-radius:4px 14px 4px 14px}
+.answer input:disabled{opacity:1}
+.answer input.ok{background:var(--okbg);border-color:var(--ok)}
+.answer input.ng{background:var(--ngbg);border-color:var(--ng)}
+.answer button{margin:0;white-space:nowrap}
+
+/* 進み具合 */
+.meta{display:flex;justify-content:space-between;color:#35557a;font-weight:700;font-size:.85rem;margin-bottom:6px}
+.bar{height:8px;background:rgba(255,255,255,.75);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),#5cc2ff)}
+
+.big{font-size:2.2rem;font-weight:700;text-align:center;color:var(--blue-dk)}
+.ety{margin-top:14px;padding:12px;border-left:6px solid var(--ng);background:var(--ngbg);border-radius:4px 12px 4px 12px}
+.stat{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0}
+.stat b{font-size:1.5rem;display:block;color:var(--blue-dk)}
+li{margin:4px 0}.hide{display:none}.sub{color:#35557a;font-size:.85rem}
+
+/* ○と×のエフェクト */
+#fx{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:9}
+.mark{position:relative;width:42vmin;height:42vmin;animation:pop .4s ease-out forwards}
+.mark.o{border:3.2vmin solid var(--red);border-radius:50%}
+.mark.x::before,.mark.x::after{content:"";position:absolute;left:50%;top:-4%;width:3.6vmin;height:108%;margin-left:-1.8vmin;background:var(--blue);border-radius:2vmin;transform:rotate(45deg)}
+.mark.x::after{transform:rotate(-45deg)}
+@keyframes pop{0%{transform:scale(.1);opacity:0}35%{transform:scale(1.05);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.mark{animation:fade .4s forwards}@keyframes fade{0%,70%{opacity:1}100%{opacity:0}}}
+
+/* コイン */
+.coinline{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 2px;font-size:2.4rem;font-weight:700}
+.coin{display:inline-block;width:1.1em;height:1.1em;border-radius:50%;position:relative;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffcf33 55%,#d99a00);border:.06em solid #b87800;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.coin::after{content:"";position:absolute;inset:22%;border:.05em solid rgba(150,95,0,.55);border-radius:50%}
+.coinline.gain{color:#c98a00}
+.coinline.gain .coin{animation:spin 1s ease-out}
+.coinline.loss{color:var(--blue-dk);animation:shake .4s}
+@keyframes spin{from{transform:rotateY(0)}to{transform:rotateY(720deg)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.cdetail{text-align:center;color:#35557a;font-size:.9rem;margin-bottom:10px}
+.cfly{position:fixed;left:50%;top:38%;font-size:26px;pointer-events:none;z-index:9;animation:fly 1.3s ease-out forwards}
+@keyframes fly{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1}45%{transform:translate(calc(var(--dx)*.7),var(--up)) scale(1)}100%{transform:translate(var(--dx),var(--dn)) scale(.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.cfly{display:none}.coinline.gain .coin,.coinline.loss{animation:none}}
+/* コイン演出をひかえめに */
+.coinline{font-size:1.5rem}
+.coinline.gain .coin{animation:none}
+.coinline.loss{animation:none}
+.cfly{font-size:13px;animation:fly2 .9s ease-out forwards}
+@keyframes fly2{0%{transform:translate(0,0);opacity:0}20%{opacity:.7}100%{transform:translate(var(--dx),var(--dn));opacity:0}}
+.q{font-size:1.5rem;text-align:center;line-height:1.6}
+.hintline{text-align:center;white-space:pre-wrap;font-size:1.35rem;letter-spacing:.12em;color:var(--blue-dk);font-weight:700;margin:-4px 0 12px}
+.ety.note{border-left-color:var(--ok);background:var(--okbg)}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<header class="head">
+  <a class="back" href="../../home.html"><span>‹ ホーム</span></a>
+  <div class="ttl"><span>古文単語 入力クイズ</span></div>
+</header>
+
+<main>
+
+<section id="setup" class="card">
+  <b>これまでの成績</b>
+  <div class="stat"><div><b id="stRate">-</b>正答率</div><div><b id="stAns">0</b>回答数</div><div><b id="stRound">0</b>プレイ回数</div></div>
+  <div id="weak"></div>
+  <p class="sub">現代語の意味を読んで、あてはまる古文単語を入力します。漢字でもひらがなでもよく、歴史的仮名遣いでも現代仮名遣いでも正解です。制限時間は1問<span id="limitTxt">20</span>秒で、時間切れは不正解です。時間内なら、間違えても何度でも答え直せます。同じ意味の別の古文単語でも正解になります。</p>
+  <label for="hint">ヒント</label>
+  <select id="hint"><option value="1">あり(読みの頭文字と文字数)</option><option value="0">なし</option></select>
+  <label for="num">問題数</label>
+  <select id="num"><option>10</option><option>20</option><option>50</option><option value="9999">全部</option></select>
+  <p class="sub" id="count"></p>
+  <button id="start">スタート</button>
+  <button class="ghost" id="addBtn">用語を追加</button>
+</section>
+
+<section id="adder" class="card hide">
+  <b>用語を追加</b>
+  <p class="sub">1行に「古文単語,現代語,語源」の形で貼り付けます(語源は省略可)。選択式の古文単語クイズと同じ形式です。現代語の中に半角のカンマ(,)は使えません。</p>
+  <textarea id="bulk" rows="6"></textarea>
+  <p><button id="doAdd">追加</button><button class="ghost" id="closeAdd">閉じる</button></p>
+</section>
+
+<section id="quiz" class="card hide">
+  <div class="meta"><span id="prog"></span><span id="score"></span></div>
+  <div class="bar"><i id="barf" style="width:0"></i></div>
+  <div class="timer" id="timer" role="timer">
+    <span class="tnum" id="tnum">10.0秒</span>
+    <div class="tbar"><i id="tfill"></i></div>
+  </div>
+  <p class="sub" style="margin:8px 0 0">次の意味にあてはまる古文単語を入力してください。</p>
+  <div class="q" id="qtext"></div>
+  <div class="hintline hide" id="hintline"></div>
+  <div class="answer">
+    <input id="ans" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="古文単語を入力" aria-label="古文単語の解答">
+    <button id="submit">回答</button>
+  </div>
+  <div class="ety hide" id="ety"></div>
+  <p style="text-align:right"><button id="next" class="hide">次へ</button></p>
+</section>
+
+<section id="result" class="card hide">
+  <div class="big" id="final"></div>
+  <p id="msg" style="text-align:center"></p>
+  <div class="coinline" id="coinline"><span class="coin"></span><span id="coinNum">+0</span></div>
+  <div class="cdetail" id="cdetail"></div>
+  <div id="wrongBox"></div>
+  <button id="again">トップへ</button>
+  <button class="ghost" id="retry">間違えた問題だけやり直す</button>
+</section>
+</main>
+<div id="fx" aria-hidden="true"></div>
+
+<script>
+// ===== 設定 =====
+const TIME_LIMIT=20; // 1問の制限時間(秒)
+
+// ===== 評論用語データ「評論用語,解説,関連情報」 ここに足せば増やせます =====
+// ・別の答え方も正解にしたいときは「/」で区切る(最初の言葉が正解として表示されます)
+// ・解説の中に半角のカンマ(,)は使わず「、」を使う
+// ・解説の中に答えの言葉そのものを入れない
+// ※ 下の8個は動作確認用のサンプルです。不要なら消してください
+const RAW=`
+見る,関係を結ぶ 面倒を見る,男女が顔を見合わせて結婚することや、世話を焼く意味に広がる
+見す,結婚させる,見る（結婚する）の他動詞。親が娘を男に会わせることから
+見ゆ,見える 結婚する,見るの自発形。自然と姿が見えることや、女性が姿を見せて結婚すること
+かいまみる,のぞき見る,垣根のすき間から見るのが語源。貴族の恋の始まりに多い
+よばふ,求婚する 呼び続ける,夜に女性のもとへ通い、名前を呼び続けることから
+好く,風流を好む 恋愛に熱中する,現代の「好き」より、風流や色恋にどっぷり浸かるニュアンス
+わたる,通る 続ける,空間を横切るのが原義。そこから時間的な継続を表す
+ありく,出歩く まわる,徒歩だけでなく、車などであちこち動き回ること
+おこなふ,仏道修行をする,単なる実行ではなく、仏前の勤めに限定されることが多い
+悩む,病気になる,心の悩みではなく、体や心が病んで苦しむ肉体的な不調
+おこたる,病気が治る,病気の勢いが弱まるというプラスの意味の要注意単語
+おくる,先立たれる,人より後ろに残されること。特に親しい人の死に後れる意味で頻出
+ながむ,もの思いに沈む 口ずさむ,ぼんやり物思いにふけることと、和歌を口ずさむこと
+ときめく,寵愛を受ける 栄える,時流に乗って特別に愛され、栄えること
+かしづく,大事に育てる 大切に世話をする,親が姫君などをそばで大切に養育する様子
+めづ,ほめる かわいがる,心を動かされて感嘆し、愛おしむこと
+おどろく,目を覚ます はっと気づく,眠りやぼんやりした状態から刺激でハッと目覚めること
+ののしる,大騒ぎする 評判が高い,大勢が大声で騒ぐこと。転じて世間で大評判になること
+念ず,祈る 我慢する,神仏に祈ることと、じっと心を抑えて堪え忍ぶこと
+おぼゆ,思われる 思い出す,自分の意志ではなく、自然と心に浮かぶこと
+のたまふ,おっしゃる,最高クラスの尊敬語。純粋な敬語表現
+のたまはす,おっしゃる,天皇や中宮など最高身分に使う二重尊敬表現
+おほす,言いつける 命令なさる,目上の人が目下に命じるときの尊敬語
+そうす,天皇に申し上げる,相手が天皇・院のときにだけ使う絶対謙譲語
+けいす,中宮や東宮に申し上げる,相手が皇后・中宮・皇太子のときに使う謙譲語
+聞こゆ 聞こえさす,申し上げる （お）～申し上げる,「言ふ」の謙譲語と謙譲の補助動詞（聞こえさすは謙譲度が高い）
+まうす,申し上げる,「聞こゆ」より改まった硬い表現で、公的な場面で使われる
+つとめて,早朝 翌朝,早朝のこと。特に別れた後の翌朝を指すことも多い
+おとと,弟 妹,性別に関係なく年下の兄弟を指す言葉
+せうと,兄弟,女性から見て兄弟（兄・弟）を親しんで呼ぶ言葉
+いまは,もうこれまでだ,死を覚悟した場面や別れの決意で使われる言葉
+おほかた,大体 全く（～ない）,下に打ち消しを伴って「全く～ない」となる重要語
+いそぎ,準備 用意,旅や儀式などのために慌ただしく準備すること
+あやし,不思議だ 身分が低い,怪しい（変だ）と賤しい（身分が低い）の両方の意味がある
+おとなし,大人びている 思慮分別がある,静かではなく、大人らしくしっかりしているという褒め言葉
+ゆかし,見たい 知りたい,心がそちらへ惹かれて「見たい・知りたい」と思うこと
+おぼつかなし,はっきりしない 不安だ,視界や状況がぼんやりして不安な様子
+ありがたし,めったにない すばらしい,有るのが難しい＝めったになく、素晴らしいこと
+めづらし,新鮮だ すばらしい,初めて見たような新鮮な感動があること
+ゆくりなし,思いがけない 突然だ,心の準備や余裕がないまま突然起こること
+むつかし,不快だ わずらわしい,難しいではなく、気味が悪く鬱陶しいこと
+あからさまなり,ほんのちょっと 突然だ,ほんのしばらくの間である様子
+あだなり,はかない 浮気だ,実がなく移り変わりやすいこと。恋愛の不誠実さも表す
+おろかなり,いい加減だ 並みひととおりだ,手抜きでいい加減な様子。言葉では尽くせない時にも使う
+いたづらなり,むなしい 無駄だ,役に立たず無駄に終わることや、ヒマな様子
+つれづれなり,手持ちぶさたで退屈だ,話し相手がいなくて、退屈で物寂しいこと
+て,筆跡 演奏法,手の動きから転じて、文字の筆跡や楽器の演奏技術を指す
+ゆゑ,理由 風流,理由のほかに、教養ある奥ゆかしい趣を指す
+ほい,かねてからの願い,ずっと昔から抱いている本来の願いや目的
+ものす,いる する,万能動詞。文脈に合わせて「いる・行く・する」などと訳す
+あるじす,ごちそうする,主人が客を手厚くもてなしてごちそうすること
+ものかは,～だろうか（いや、～ない）,強い反語を表す表現
+さるべき,適当な 運命づけられた,そうあるべきふさわしい様子や、前世からの運命
+さりとも,そうは言っても,相手の意見に対して「そうは言ってもいくら何でも」と返す言葉
+さればこそ,案の定 やはりね,事前の予想通りになったときの表現
+さるは,実は～だからである それにしても,理由の補足や話題の転換に使う接続詞
+さるものにて,それはそれとして 言うまでもなく,その話題はさておき、と次に進む表現
+さらば,それでは それならば,条件を受けて「それでは」と次に進む言葉
+さるにつけても,そうであるにつけても,その状況に直面するたび、ますますそう思うこと
+さりぬべき,適当な ふさわしい,いかにもその場にふさわしい様子
+さらでも,そうでなくても,特別にそうしなくても、ただでさえ～という状況
+さは,それでは そういうことなら,相手の言葉を受けて納得する表現
+さてしもあるべきことならず,そのままにしておくわけにはいかない,そのまま放置できないときの決まり文句
+いかがはせむ,どうしようか（どうしようもない）,これ以上どうしようもないと諦めるとき
+さり所もなし,逃げ場がない,身の置き所や避ける場所がないこと
+さこそあらめ,そうであろう,きっとそうであってほしいと肯定する表現
+さやうなり,そのようだ,指示語を含み、まさにその通りである様子
+さらぬだに,そうでさえ（ないのに）,ただでさえそうなのに、ましてや、と続く表現
+さて置き,それはさておき,前の話題を横に置いて本題に移ること
+さても,それにしても,驚きや感嘆を込めて話を続けるときの言葉
+さも,いかにも そのように,いかにもその通りだと程度を強める表現
+さるべきにやあらむ,そうなる運命であったのだろうか,運命を受け入れるときの定番フレーズ
+されど,しかし,前とは逆の事柄を導く逆接の接続詞
+さらぬに,そうではないのに,想定していた状態とは違うのに、という意味
+さるはてには,そういうことになった果てには,物事の最終的な結末を表す
+さらぬもの,そうではないもの,特別ではない一般的なもの
+さる者よりして,そういう人を通して,しかるべき人物を仲立ちとして使う表現
+かた,方向 方法,方角のほかに、やり方や手段を表す
+ほど,程度 身分,時間・空間の幅や、人間の身分・様子を表す
+かたし,難しい めったにない,困難であることや、めったにないこと
+おとなふ,音を立てる 訪問する,物音を立てることや、人を訪ねて行くこと
+ものぐるほし,気がおかしくなりそうだ,感情が高ぶり、正気を失いそうな様子
+もののふ,武士,朝廷の職務を担う者から、のちに戦闘員である武士を指すように
+こうず,疲れる,肉体が困る状態＝疲れている状態
+もののあはれ,しみじみとした情趣,心に深く染み入るような趣や情感のこと
+いとほし,気の毒だ かわいい,心が痛むほどかわいそうだと思うことや、い愛しいこと
+うつくし,かわいい 愛らしい,現代の美しいではなく、小さなものへの愛らしさ
+かなし,いとしい 悲しい,心惹かれるいとおしさと、悲しみの両方を表す
+めでたし,すばらしい 立派だ,心から褒め称えたくなるほど素晴らしい様子
+うるはし,端正だ 仲がよい,姿かたちがきちんとして美しいことや、親密な人間関係
+きよらなり,美しく華やかだ,汚れが一切なく、最高級に美しく気品があること
+きよげなり,すっきりと美しい,きよらなりよりも控えめで、小綺麗な様子
+まめまめし,まじめだ 実用的だ,誠実で実生活に役に立つさま
+あてなり,上品だ 気品がある,身分が高く、洗練されて上品な様子
+なまめかし,優美だ 上品に美しい,みずみずしく上品で美しいという褒め言葉
+みめ,容姿 顔立ち,見た目の容貌や顔立ちのこと
+きほふ,競い合う 争う,互いに負けじと張り合うこと
+いそぐ,急ぐ 準備する,急いで行動することや、物事の準備をすること
+とく,早く すぐに,時間的に急いでいる様子を表す副詞
+用意,気配り 準備,心を働かせて前もって配慮することや、そのための支度
+かたち,容貌 顔立ち,単なる物の形だけでなく、人間の顔立ちや美貌を指す
+かげ,光 姿,現代とは逆で、月や灯火などの「光」や、映し出された「姿」も表す
+けしき,様子 機嫌,外に表れた「様子」や「顔色・機嫌」、心の中の「意向」を指す
+こころざし,愛情 お礼の贈り物,心が相手に向かうことから、深い愛情やお礼の品物を表す
+本意,かねてからの願い,ずっと前から抱いていた本来の希望や、出家などの目的
+こと,言葉 和歌,口に出す「言葉」や、特に「和歌」を指す（漢字の「言」を当てる）
+わざ,こと 葬儀,一般的な行いのほかに、仏事や葬儀・法事を指すこともある
+よろづ,さまざま 何ごとにつけても,数の多さから転じて、あらゆる事柄や「すべてにわたって」を表す
+ことわり,道理,物事の筋道が通っていて、もっともであること
+ひがこと,間違い,筋が曲がったこと（僻）＝間違いや誤りを指す
+そらごと,嘘,実体のない空っぽの言葉＝嘘や作りごと
+しるし,効き目 ご利益,祈祷や薬の目に見える効果や、前兆・きざしを表す
+料,ため,「～のためのもの」「～の材料」という意味を表す言葉
+禄,ほうび,功績があった者や使者などに与えられる褒美や給料
+としごろ,長年,ここ数年、あるいは長年の間という時間の経過を表す
+世 世の中,男女の仲 夫婦の仲,世間や一生のほかに、男女・夫婦の仲を指す重要語
+いかで いかでか,どうして なんとかして,疑問・反語（どうして～か）と、願望（なんとかして～たい）の両方がある
+いかが いかに,どのように どんなにか,疑問・反語のほか、感嘆（なんとまあ～だろう）でも使われる
+など などか などて,どうして,「何（なに）と」が変化した言葉。理由を問う疑問・反語を表す
+いつしか,いつの間にか 早く,「いつの間にか」と、願望を表す語を伴う「早く（～したい）」がある
+おのづから,自然に たまたま,人の力ではなく、自然の成り行きや偶然によって起こるさま
+なほ,依然としてやはり それでもやはり,前と同じ状態が続くことや、逆接的に「それでもやはり」と強調する言葉
+いとど,ますます,「いと＋いと」が変化。ただでさえそうなのに、いっそう程度が増すさま
+げに,本当に,相手の言葉や目の前の事実に対して「なるほど本当に」と納得する表現
+かく,このように,指示語「こ（近称）」の副詞形。「このように・こう」を表す
+さ,そのように,指示語「そ（中称）」の副詞形。前の文を受けて「そのように」と指す
+しか,そのように,「さ」と同じく、前の内容を受けて「そのように・そう」と指す言葉
+と,あのように,指示語「と（遠称）」の副詞形。「とかく（ああだこうだ）」の「と」
+やがて,そのまま すぐに,時間や状態に切れ目がないことから「そのまま」と「すぐに」の両方になる
+すなはち,すぐに,時間的な間をおかず「ただちに・すぐに」を表す（現代の「つまり」ではない）
+やうやう,しだいに,現代の「ようやく」ではなく、少しずつ「しだいに・だんだんと」進むさま
+やをら やはら,そっと,音を立てず「そっと・静かに」動作をする様子を表す副詞
+なかなか,なまじ かえって,中途半端な状態から「なまじっか～して、かえって」という文脈で使う
+さすがに,そうはいってもやはり,一方ではそう思いつつも、やはり打ち消せない気持ちを表す
+かたみに,互いに,「片身（かたみ）に」が語源。双方が互いにやり取りするさま
+うたて,いやな感じに 異様に怪しく,物事が望ましくない方向へ進み、不快で気味悪く感じるさま
+なべて,一般に 並一通り,すべてに共通して「一般に・みな同様に」と、平凡な「並一通り」がある
+わざと,わざわざ 特に,特別に意図して行う「わざわざ」や、格別・本格的な様子を表す
+あまた,たくさん,数や量が非常に多いことを表す副詞・名詞
+ここら そこら,たくさん たいそう,場所ではなく、数量や程度が「たいそう多い」ことを表す
+え,（~することが）ことができない,下に打消の語を伴って不可能を表す陳述の副詞
+な～そ,（～する）な ～てはならない,動詞を挟んで柔らかい禁止（～しないでくれ）を表す呼応表現
+さらに,まったく,下に打消を伴って「まったく・決して（～ない）」と強く打ち消す
+世に,まったく 実に,打消を伴えば「決して（～ない）」、伴わなければ「実に・非常に」と強調する
+たえて,まったく,関係や動きが途絶えることから、打消を伴い「まったく（～ない）」を表す
+つゆ,少しも,露（つゆ）一滴ほどのわずかな量もない＝「少しも（～ない）」を表す
+ゆめ ゆめゆめ,決して,「努め（つとめ＝努力して）」が語源。主に禁止を伴い「決して（～するな）」を表す
+つやつや,まったく,下に打消を伴って「まったく・少しも（～ない）」を表す副詞
+をさをさ,ほとんど,下に打消を伴って「ほとんど（～ない）」を表す（滅多に～ないのニュアンス）
+よも,まさか,下に打消推量（じ・まじ等）を伴い「まさか（～ないだろう）」を表す
+あなかしこ,決して,「ああ、恐れ多い」が原義。手紙の結びや、禁止を伴う「決して（～するな）」で使う
+ためらふ,気持ちを静める ためらう,感情の高ぶりや病勢を「落ち着かせる」という意味が重要
+休らふ,ためらう 立ち止まる,行動を起こす前に「立ち止まってひと息入れる・躊躇する」こと
+語らふ,語り合う 親しく交際する,親しく言葉を交わすことから、男女が契ることや仲間への説得も表す
+住む,通う,当時は通い婚だったため、男性が女性のもとへ「通って夫婦生活を営む」ことを指す
+止む,終わる,動作や出来事がそのまま途絶えて「終わる」ことを表す
+移ろふ,色あせる,花の色が「あせる」ことや、人の心が「心変わりする」ことを表す
+見出だす,外を見る,家の中から御簾（みす）などを上げて「外を見る」ことが原義
+もてなす,振る舞う 処理する,自分の身の「振る舞い方」や、他人・物事の「取り扱い方」を表す
+あつかふ,面倒を見る もてあます,世話を焼いて「面倒を見る・看病する」ことと、扱いに困る「もてあます」がある
+あくがる,さまよう 浮かれ出る,魂が体から抜け出して「うわの空になる・あてもなくさまよい出る」こと
+潮垂る,涙を流す,海水を汲む人の袖が濡れるように、悲しみで「ひどく涙を流す」こと
+掻き暗す,空を暗くする 悲しみにくれる,空が真っ暗になることと、涙で目がくらみ「悲しみにくれる」こと
+惑ふ,迷う ひどく（～する）,心が乱れて「途方にくれる」ことと、動詞について「ひどく（～する）」を表す
+たばかる,工夫する だます,知恵を働かせて「工夫する」ことと、悪知恵で「だます」ことの両面がある
+すさぶ,興じる 気の向くままにする,興味の赴くままに「楽しむ・慰みにする」こと（現代の荒むとは異なる）
+すまふ,抵抗する 断る,相撲（すもう）の語源。力や言葉で「抵抗する・辞退する」こと
+まねぶ,まねる 伝える,「学ぶ」と「まねる」は同語源。見聞きした通りを「まねる・そのまま伝える」こと
+ねぶ,年をとる 大人びる,経験を重ねて「成長する・年をとる・大人びる」こと
+掟つ,指図する 決めておく,前もってルールや方針を「決めておく・指図する」こと
+愁ふ,訴える,嘆きや不満を口に出して「訴える・不平を言う」こと
+むすぶ（結ぶ 掬ぶ）,できる すくう,関係や形が「できる（結ぶ）」と、両手で水を「すくう（掬ぶ）」の2つがある
+とぶらふ（訪ふ 弔ふ）,訪ねる 見舞う,人を「訪ねる・病気を見舞う」ことと、死者を「弔う（供養する）」こと
+やつす,質素にする 出家する,目立たない「質素な姿にする」ことと、俗世を捨てて「出家する」こと
+障る,差し支える 妨げられる,「差し障り」の動詞形。何かに邪魔されて「妨げられる・差し支える」こと
+畏まる,恐縮する 恐縮して正座する,貴人の前で「恐縮する・かしこまって正座する」こと
+託つ,嘆く,物事を理由にして「愚痴をこぼす・嘆く」こと
+分く,理解する,物事の区別をつけることから、道理を「理解する」という意味になる
+つつむ,遠慮する,人目を気にして「遠慮する・はばかる」こと
+あらまほし,望ましい,「あり＋まほし（＝こうあってほしい）」が変化。理想的だ・望ましい様子
+らうらうじ,巧みだ 上品だ,洗練されていて「気がきいている・巧みだ」や「気高く上品だ」という褒め言葉
+うるせし,賢い 巧みだ,現代の「うるさい」とは逆で、知識や技術が「優れている・巧みだ」という褒め言葉
+はかばかし,しっかりしている はっきりしている,手応えがあって「しっかりしている・頼もしい」様子
+をさをさし,しっかりしている,「長々し」が語源。年長者のように「しっかりしている・大人びている」こと
+さうなし,比べるものがない,二つとないほど「格別だ・すばらしい」様子
+くまなし,陰がない 何でも知っている,暗い物陰がないことから、知識や配慮が「行き届いている・抜け目がない」こと
+ずちなし,どうしようもない,手段（術）が全くなくて「手の打ちようがない・困り果てる」こと
+さがなし,意地が悪い いたずらだ,性質（さが）が良くない＝「意地が悪い・口やかましい」こと
+あいなし,つまらない なんとなく,「愛無し」が語源。気に入らず「つまらない」や、理由もなく「なんとなく」を表す
+まさなし,よくない,「正（まさ）無し」が語源。正しくない＝「よくない・見苦しい」こと
+はかなし,頼りない ちょっとしたことだ,しっかりした拠り所がなく「頼りない・むなしい」や「取るに足りない」こと
+こころづきなし,気にくわない,自分の心にしっくりこず「好感が持てない・気に入らない」こと
+あへなし,落胆している はかない,張り合いが抜けて「がっかりする・期待はずれだ」や「あっけなくはかない」こと
+おほけなし,身のほど知らずだ,自分の身分や力量を超えていて「おそれ多い・身のほど知らずだ」こと
+よしなし,つまらない 関係がない,理由や縁（よし）がない＝「意味がない・関係がない」こと
+はしたなし,中途半端だ きまり悪い,どちらつかずで「中途半端だ」や、バツが悪く「きまり悪い」こと
+しどけなし,怠慢だ 気楽だ,身なりや態度が「だらしない」というマイナス面と、「くつろいで気楽だ」のプラス面がある
+いぎたなし,寝坊だ,朝遅くまで寝ていたり、ぐっすり寝込んでいて「寝坊だ・だらしない」こと
+ひとわろし,みっともない,人目（ひと）に対して悪い＝「体裁が悪い・みっともない」こと
+いぶせし,うっとうしい 気がかりだ,心が晴れず「うっとうしい・不快だ」や、心配で「気がかりだ」こと
+かたはらいたし,苦々しい 気の毒だ,そば（傍ら）で見ていて「見苦しい・腹立たしい」や、相手が「気の毒だ」と思うこと
+こちたし,うるさい 大げさだ,「言（こと）痛し」が語源。噂が「うるさい」や、様子が「大げさだ・はなはだしい」こと
+ねたし,くやしい,相手が羨ましくて「くやしい・しゃくに障る」こと
+けし,異様だ,「怪（け）し」が語源。普段と違って「異様だ・変だ」ということ
+わびし,苦しい,思い通りにならず「つらい・苦しい・やりきれない」気持ちを表す
+こころぐるし,気の毒だ 気がかりだ,相手の境遇を見て「かわいそうだ・気の毒だ」や、自分のことのように「心配だ」と思うこと
+まだし,まだ早い,まだその時期ではないことや、未熟な状態を表す
+さかし,優れている しっかりしている,賢くしっかりしているという褒め言葉と、利口ぶっている（こざかしい）の両面がある
+まばゆし,まぶしい 恥ずかしい,光がまぶしいことから、立派すぎて直視できない（恥ずかしい・見ていられない）へ広がる
+かたじけなし,おそれ多い,相手の身分や厚意に対して、もったいない・申し訳ないと感じる気持ち
+かしこし,おそれ多い 優れている,神仏や貴人に対して「おそれ多い・尊い」と、能力が「優れている」の両方がある
+しげし,多い,草木が生い茂るように、物事や人目が「多い」ことを表す
+すごし,気味が悪い さびしい,ぞっとするほど「不気味だ・殺風景だ」から、逆に「ぞっとするほど素晴らしい」にもなる
+いたし,すばらしい ひどい,程度が甚だしいのが原義。プラス（素晴らしい）にもマイナス（ひどい）にも使われる
+おぼろけなり,並ひととおりだ 並ひととおりではない,「おぼろけならず」の形で「並々ではない・格別だ」と訳すことが非常に多い
+なのめなり,並ひととおりだ いい加減だ,斜めで中途半端なことから「普通・平凡だ」や「不十分だ」を表す
+清らなり けうらなり,清らかで美しい,汚れが一切なく、最高級に気品があって美しい様子
+まほなり,完全である,「片ほ（不完全）」の対義語。欠点がなく完全で優れていること
+あらはなり,まる見えである,隠すものがなく外からはっきり見える・露骨である様子
+あながちなり,強引だ むやみに,自分の意志を無理やり押し通そうとする強引な様子
+せちなり,切実である 大切である,思いが差し迫っていて「ひたすらだ・切実だ」ということ
+とみなり,急だ,主に「とみのこと（急用）」の形で、突然・急である様子を表す
+うちつけなり,にわかだ 軽率だ,深く考えず「いきなり・場当たり的」に行動する様子
+さらなり,言うまでもない,改めて言うまでもなく当然である、という意味の決まり文句
+ねんごろなり,心をこめて丁寧だ 親密だ,細部まで心を配って誠実な様子や、男女・友人同士が親密なさま
+おいらかなり,おっとりしている,角が立たず穏やかで、素直・おっとりしている様子
+あやにくなり,意地が悪い あいにくだ,こちらの思い通りにならず、意地悪だ・都合が悪いと感じるさま
+おぼえ,評判 寵愛,周囲からどう思われているか（評判）や、主君からの愛され具合（寵愛）
+ひま,すき間 合間,空間の「すき間」と、時間の「合間・自由時間」の両方を指す
+いとま,暇 休むこと,時間的なゆとりのほか、主君のもとを辞めること・別れの挨拶を指す
+才,教養 才能,主に漢学・漢詩文の学識（教養）を指し、和才（やまとだましい）と対比される
+よろこび,お礼,嬉しい出来事のほか、昇進や任官に対する「お礼（拝賀）」を指す
+こころばへ,気立て 心遣い,その人の生まれつきの性質（気立て）や、細やかな配慮・趣を表す
+こころづくし,もの思いをすること,ありったけの心をすり減らして気をもむこと・心労
+そこ,あなた,相手がいる場所を指すことから、親しみや軽みを込めた「あなた（二人称）」になる
+ここ,このわたし,自分がいる場所を指すことから「このわたし（一人称）」を表す
+かれ,あの人,遠称の指示語。遠くにいる「あの人（三人称）」を指す
+それ,その人 あなた,中称の指示語。話題の人物「その人」や、相手を指す「あなた」になる
+これ,この人 このわたし,近称の指示語。身近な「この人」や「このわたし（一人称）」を指す
+あなた,向こう,「彼方（あなた）」が語源。現代の二人称ではなく、空間的に遠い「あちら・向こう」
+そなた,そちら あなた,「その方（かた）」が変化。方向（そちら）から転じて相手（あなた）を指す
+こなた,こちら このわたし,「この方（かた）」が変化。方向（こちら）から転じて自分（このわたし）を指す
+そのかみ,その当時,昔を振り返って「その当時・その昔」と指す言葉
+おとうと,妹,「弟人（おとひと）」が変化。性別に関係なく年下の兄弟（弟・妹）を指す
+いも,いとしいあなた,男性から見た妻や恋人、または妹を親しんで呼ぶ言葉
+つま,夫,かつては夫婦が互いに相手を「つま」と呼んだ（夫も妻も指す）
+はらから,兄弟,同じ母の腹から生まれた＝「兄弟・姉妹」を指す言葉
+かたへ,半分 仲間,全体の「片方（半分）」という意味から、同じ側の「仲間・同僚」も指す
+ほど,ころ 身分,時間（ころ）・空間（距離）・人間（身分・年齢）の度合いを表す万能語
+かぎり,限界 臨終,物事の到達点＝「限界・すべて」や、人生の限界点＝「臨終」を表す
+きは,身分,物事の端（限界）から転じて、人間の「身分・身のほど」を表す
+ついで,序列 機会,物事の並ぶ「順序」と、何かをするのにちょうどよい「機会」を表す
+沙汰,評議 命令,物事を話し合って決める「評議・裁き」や、上からの「命令・うわさ」
+とが,欠点 罪,責められるべき「欠点・短所」や、犯した「過失・罪」を表す
+け,ため,「～のせいで・～のために」と原因や理由を表す名詞
+よし,風情 由緒,奥ゆかしい「風情」や、家柄などの「由緒」、さらに「手段・こと」を表す
+やう,様子 理由,外に表れた「様子」や、そうなる「理由・方法」を表す
+ちぎり,約束 宿縁,男女の固い「約束」や、前世からの深い結びつき（宿縁）を表す
+ほだし,障害となるもの,出家や自由な行動を妨げる「心の足かせ（妻子など）」を指す
+あやめ,道理,物の模様や区別から転じて、物事の「筋道・道理・分別」を表す
+うつつ,現実 正気,夢（ゆめ）の対義語。「現実」や、はっきりした意識（正気）を表す
+あるじ,もてなし,主人（あるじ）が客を歓待すること＝「ごちそう・もてなし」
+ふるさと,なじみの土地 わが家,生まれ故郷だけでなく、昔通った「なじみの土地」や「旧都」も指す
+さて,そのまま そのほか,「そうであって」が変化。そのままの状態で、あるいは「それ以外」を表す
+さながら,そのまま すべて,「そのままで」が原義。変化せず「もとのまま」や「残らずすべて」を表す
+いま,すぐに さらに,「今すぐに（まもなく）」と、数量などを加えて「もう・さらに」がある
+せめて,強いて ひどく,「迫（せ）めて」が語源。無理やり「強いて」や、感情が迫って「ひどく」を表す
+むべ うべ,なるほど,相手の言動に納得し、「なるほど・いかにもその通り」と肯定する言葉
+かつ,一方では すぐに,二つの動作が同時に進む「一方では」と、時間差がない「すぐに」がある
+ひねもす,一日中,「日ねもす」＝朝から晩まで一日中を表す（対義語は「よもすがら」）
+かまへて,決して なんとかして,打消・禁止を伴えば「決して」、意志・命令を伴えば「必ず・なんとかして」と訳す
+あへて,まったく,下に打消を伴って「まったく・少しも（～ない）」を表す陳述の副詞
+かけて,まったく 決して,下に打消を伴って「まったく・少しも（～ない）」を表す副詞
+さだめて,きっと,下に推量を伴って「きっと・必ず（～だろう）」を表す副詞
+仰す,おっしゃる お命じになる,「言ふ」「命ず」の尊敬語。目上の人が言いつけるときに使う
+申す,申し上げる （お）～申し上げる,「聞こゆ」より改まった硬いニュアンスの謙譲語・補助動詞
+奏す,申し上げる,天皇・上皇（院）に対してだけ使う「言ふ」の絶対謙譲語
+啓す,申し上げる,中宮・皇后・東宮（皇太子）に対して使う「言ふ」の謙譲語
+承る,お受けする お聞きする,「受く」「聞く」の謙譲語。目上の人の言葉や命令を謹んで聞くこと
+給ふ,お与えになる ～なさる,四段活用は尊敬（お与えになる・～なさる）、下二段活用は謙譲（～ております）
+たまはす,お与えになる,「与ふ」の最高敬語。天皇や最高貴族が物を与えるときに使う
+たまはる,いただく お与えになる,本来は「もらう」の謙譲語だが、鎌倉時代以降は「お与えになる」の尊敬語にもなる
+召す,お召しになる お乗りになる,「呼ぶ・取り寄せる・着る・乗る・食べる」など幅広い動作の尊敬語
+思す 思し召す 思ほす,お思いになる,「思ふ」の尊敬語。「思し召す」は特に敬意が高い
+大殿籠る,おやすみになる,「寝（ぬ）」の尊敬語。貴人が寝所に入ることを上品に言う表現
+候ふ,お仕え申し上げる あります,本来は「貴人のそばに控える（謙譲）」だが、会話文では「あります・です（丁寧）」になる
+侍り,お仕え申し上げる あります,「候ふ」と同じく、謙譲語（お仕えする）と丁寧語（あります・～です）の両方がある
+奉る,差し上げる （お）～申し上げる,基本は「与ふ」の謙譲語だが、衣服・乗り物・飲食に対しては「尊敬語」になる要注意語
+参らす,差し上げる （お）～申し上げる,「与ふ」の謙譲語と謙譲の補助動詞。「奉る」より少し柔らかい表現
+まかる まかづ,退出する 出かけます,貴人のもとから「退出する（謙譲）」や、都から地方へ下ることを表す
+遣はす,おやりになる,「やる・行かせる」の尊敬語。貴人が使者や物を派遣するときに使う
+仕うまつる,お仕え申し上げる し申し上げる,「仕ふ」「す」の謙譲語。主君に奉仕することや、動作をへりくだって言う表現
+聞こし召す,お聞きになる 召し上がる,「聞く」「飲む・食べる」の最高クラスの尊敬語
+しろしめす,知っていらっしゃる お治めになる,「知る」「治む」の最高クラスの尊敬語。主に天皇や帝王に対して使う
+おはす おはします,いらっしゃる ～（て）いらっしゃる,「あり・をり・行く・来」の尊敬語と尊敬の補助動詞
+います ます まします,いらっしゃる ～（て）いらっしゃる,「おはす」と同じく、存在・移動を表す尊敬語と補助動詞
+御覧ず,御覧になる,「見る」の最高クラスの尊敬語
+あふ,結婚する,男女が顔を合わせて「結婚する・契る」という意味で頻出する
+あふ,耐えられない ～しきれない,下二段活用。「堪える」が原義で、打消を伴い「我慢できない・～しきれない」と訳す
+参る,参上する 差し上げる,「行く・来」の謙譲語（参上する）のほか、飲食に対しては「召し上がる（尊敬）」になる
+詣づ,参上する,神社・仏閣や貴人のもとへ「参上する・参詣する」という意味の謙譲語
+`;
+
+const KEY="kobun_stats_v1",XKEY="kobun_extra_v1",CKEY="coins_v1";
+// ===== ミッション用の記録: 1回答ごとに、日付・教科ごとの回答数と正解数を残す =====
+// コインを一度だけ0に戻す(戻したあとは印が付き、二度とは戻りません)
+try{if(!localStorage.getItem("coins_reset_v2")){localStorage.setItem("coins_v1","0");localStorage.setItem("coins_reset_v2","1")}}catch(e){}
+function coinLog(d){try{if(!d)return;const k="coin_log_v1",l=JSON.parse(localStorage.getItem(k)||"{}"),t=new Date(Date.now()+10800000),y=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");l[y]=(l[y]||0)+d;const ks=Object.keys(l).sort();while(ks.length>70)delete l[ks.shift()];localStorage.setItem(k,JSON.stringify(l))}catch(e){}}
+function missionLog(id,ok){
+  try{
+    const p=n=>String(n).padStart(2,"0"),dk=d=>d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
+    const L=JSON.parse(localStorage.getItem("mission_log_v1"))||{},t=dk(new Date(Date.now()+10800000));
+    const r=L[t]||(L[t]={a:0,o:0,q:{}}),q=r.q[id]||(r.q[id]={a:0,o:0});
+    r.a++;q.a++;if(ok){r.o++;q.o++}
+    const old=new Date(Date.now()+10800000);old.setDate(old.getDate()-21);const lim=dk(old);
+    Object.keys(L).forEach(k=>{if(k<lim)delete L[k]});
+    localStorage.setItem("mission_log_v1",JSON.stringify(L));
+  }catch(e){}
+}
+function addDaily(ok){
+  const d=new Date(Date.now()+10800000),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const m=rd("daily_v1",{});
+  const r=m[k]||(m[k]={ans:0,ok:0});
+  r.ans++;if(ok)r.ok++;
+  wr("daily_v1",m);
+  missionLog(KEY,ok);
+}
+const WORDS=[];
+// 1行: 評論用語(「/」で別解),解説,関連情報
+function parse(text){let n=0;text.split("\n").forEach(l=>{const a=l.indexOf(",");if(a<1)return;const b=l.indexOf(",",a+1);const e=l.slice(0,a).trim(),j=(b>0?l.slice(a+1,b):l.slice(a+1)).trim(),y=b>0?l.slice(b+1).trim():"";if(e&&j){WORDS.push({e,j,y:y||"この単語の語源はまだ登録されていません。"});n++}});return n}
+// 漢字の語の読み(歴史的仮名遣い)。ここにない語は、書かれた形のまま答えにします
+const READ={"見る":["みる"],"見す":["みす"],"見ゆ":["みゆ"],"好く":["すく"],"悩む":["なやむ"],"念ず":["ねんず"],"聞こゆ":["きこゆ"],"聞こえさす":["きこえさす"],"さり所もなし":["さりどころもなし"],"さて置き":["さておき"],"さる者よりして":["さるものよりして"],"用意":["ようい"],"本意":["ほい","ほんい"],"料":["れう","りょう"],"禄":["ろく"],"世":["よ"],"世の中":["よのなか"],"世に":["よに"],"休らふ":["やすらふ"],"語らふ":["かたらふ"],"住む":["すむ"],"止む":["やむ"],"移ろふ":["うつろふ"],"見出だす":["みいだす"],"潮垂る":["しほたる"],"掻き暗す":["かきくらす"],"惑ふ":["まどふ"],"掟つ":["おきつ"],"愁ふ":["うれふ"],"結ぶ":["むすぶ"],"掬ぶ":["むすぶ"],"訪ふ":["とぶらふ"],"弔ふ":["とぶらふ"],"障る":["さはる"],"畏まる":["かしこまる"],"託つ":["かこつ"],"分く":["わく"],"清らなり":["きよらなり"],"才":["ざえ"],"沙汰":["さた"],"仰す":["おほす"],"申す":["まうす","もうす"],"奏す":["そうす"],"啓す":["けいす"],"承る":["うけたまはる"],"給ふ":["たまふ","たまう"],"召す":["めす"],"思す":["おぼす"],"思し召す":["おぼしめす"],"思ほす":["おもほす"],"大殿籠る":["おほとのごもる"],"候ふ":["さぶらふ","さうらふ","そうろう"],"侍り":["はべり"],"奉る":["たてまつる"],"参らす":["まゐらす"],"遣はす":["つかはす"],"仕うまつる":["つかうまつる","つかふまつる"],"聞こし召す":["きこしめす"],"御覧ず":["ごらんず"],"参る":["まゐる"],"詣づ":["まうづ"]};
+// 同じ主な意味の別の古文単語(あらかじめ作った表)
+const SYN={"おっしゃる":["のたまはす","のたまふ","仰す"],"申し上げる （お）～申し上げる":["まうす","啓す","奏す","申す","聞こゆ 聞こえさす"],"申し上げる":["まうす","啓す","奏す","申す","聞こゆ 聞こえさす"],"兄弟":["せうと","はらから"],"かねてからの願い":["ほい","本意"],"適当な 運命づけられた":["さりぬべき"],"それでは それならば":["さは"],"適当な ふさわしい":["さるべき"],"それでは そういうことなら":["さらば"],"気の毒だ かわいい":["こころぐるし"],"すばらしい 立派だ":["いたし"],"様子 機嫌":["やう"],"道理":["あやめ","ことわり"],"ため":["け","料"],"どうして なんとかして":["など などか などて"],"どうして":["いかで いかでか"],"そのように":["さ","しか"],"そのまま すぐに":["さて","さながら"],"すぐに":["いま"],"たくさん":["ここら そこら"],"たくさん たいそう":["あまた"],"まったく":["あへて","かけて","さらに","たえて","つやつや","世に"],"まったく 実に":["あへて","かけて","さらに","たえて","つやつや"],"決して":["あなかしこ","かまへて","ゆめ ゆめゆめ"],"しっかりしている はっきりしている":["をさをさし"],"しっかりしている":["はかばかし"],"意地が悪い いたずらだ":["あやにくなり"],"つまらない なんとなく":["よしなし"],"つまらない 関係がない":["あいなし"],"気の毒だ 気がかりだ":["いとほし"],"おそれ多い":["かしこし"],"おそれ多い 優れている":["かたじけなし"],"すばらしい ひどい":["めでたし"],"並ひととおりだ 並ひととおりではない":["なのめなり"],"並ひととおりだ いい加減だ":["おぼろけなり"],"意地が悪い あいにくだ":["さがなし"],"様子 理由":["けしき"],"そのまま そのほか":["さながら","やがて"],"そのまま すべて":["さて","やがて"],"すぐに さらに":["すなはち"],"決して なんとかして":["あなかしこ","ゆめ ゆめゆめ"],"まったく 決して":["あへて","さらに","たえて","つやつや","世に"],"おっしゃる お命じになる":["のたまはす","のたまふ"],"お与えになる ～なさる":["たまはす"],"お与えになる":["給ふ"],"お仕え申し上げる あります":["仕うまつる","侍り","候ふ"],"差し上げる （お）～申し上げる":["参らす","奉る"],"お仕え申し上げる し申し上げる":["侍り","候ふ"],"いらっしゃる ～（て）いらっしゃる":["います ます まします","おはす おはします"],"参上する 差し上げる":["詣づ"],"参上する":["参る"]};
+// 「むすぶ(結ぶ 掬ぶ)」「いかで いかでか」のように、1つの欄に複数の語形があるときの分解
+function formsOf(e){const m=e.match(/^(.*?)[（(](.*)[）)]$/);return (m?m[1].split(/\s+/).concat(m[2].split(/\s+/)):e.split(/\s+/)).filter(Boolean)}
+function accepted(w){const s=new Set();const add=e=>formsOf(e).forEach(f=>{s.add(f);(READ[f]||[]).forEach(r=>s.add(r));s.add(f.replace(/[～〜]/g,""))});add(w.e);(SYN[w.j]||[]).forEach(add);WORDS.forEach(x=>{if(x.j===w.j)add(x.e)});return [...s].filter(Boolean)}
+// ヒント: 読みの頭文字と文字数(例: あ _ _ _ )
+function hintOf(e){const f=formsOf(e)[0]||e;const r=((READ[f]||[f])[0]).replace(/[～〜]/g,"");const c=[...r];return c.map((ch,i)=>i===0?ch:"_").join(" ")+"\n("+c.length+"文字)"}
+// 歴史的仮名遣いと現代仮名遣いを同じものとして比べる(語頭以外の は・ひ・ふ・へ・ほ を わ・い・う・え・お に、ゐ・ゑ・を・ぢ・づ を い・え・お・じ・ず に)
+function norm2(s){const x=norm(s);return x.charAt(0)+x.slice(1).replace(/ハ/g,"ワ").replace(/ヒ/g,"イ").replace(/フ/g,"ウ").replace(/ヘ/g,"エ").replace(/ホ/g,"オ").replace(/[ヰ]/g,"イ").replace(/ヱ/g,"エ").replace(/ヲ/g,"オ").replace(/ヂ/g,"ジ").replace(/ヅ/g,"ズ")}
+parse(RAW);
+function rd(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let extra=rd(XKEY,"");if(typeof extra==="string"&&extra)parse(extra);
+let stats=rd(KEY,{ans:0,ok:0,rounds:0,w:{}});
+
+// コインの保存(0より下にはならない)
+function getCoins(){try{return Math.min(9999999,Math.max(0,parseInt(localStorage.getItem(CKEY))||0))}catch(e){return 0}}
+function setCoins(v){try{localStorage.setItem(CKEY,String(Math.min(9999999,v)))}catch(e){}}
+
+const $=id=>document.getElementById(id);
+function show(id){["setup","quiz","result"].forEach(s=>$(s).classList.toggle("hide",s!==id))}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let qs=[],idx=0,right=0,wrong=[],locked=false;
+$("limitTxt").textContent=TIME_LIMIT;
+
+// 答えの照合: 全角/半角・空白・中点・ひらがな/カタカナの違いは同じものとして扱う
+function norm(s){
+  return String(s).normalize("NFKC").toLowerCase()
+    .replace(/[\s・･·.,、。．，]/g,"")
+    .replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
+}
+
+function renderStats(){
+  $("stRate").textContent=stats.ans?Math.round(stats.ok/stats.ans*100)+"%":"-";
+  $("stAns").textContent=stats.ans;$("stRound").textContent=stats.rounds;
+  $("count").textContent="登録単語数: "+WORDS.length+"語"+(WORDS.length?"":"(用語を追加してください)");
+  const weak=Object.entries(stats.w).filter(([k,v])=>v.n>0).map(([k,v])=>({k,n:v.n,r:v.n/(v.c+v.n)})).sort((a,b)=>b.r-a.r||b.n-a.n).slice(0,5);
+  $("weak").innerHTML=weak.length?"<b>苦手な単語</b><ul>"+weak.map(x=>"<li>"+esc(x.k)+"(間違い"+x.n+"回)</li>").join("")+"</ul>":"";
+}
+renderStats();
+
+// 間違えた単語ほど出やすい、重みつきのランダム選び(重み1〜3倍)
+function pickWords(n){
+  return WORDS.map(w=>{
+    const r=stats.w[w.e]||{c:0,n:0};
+    const s=Math.max(0,r.n-0.5*r.c);
+    const wt=1+Math.min(s,4)*0.5;
+    return {w,k:Math.pow(Math.random(),1/wt)};
+  }).sort((a,b)=>b.k-a.k).slice(0,n).map(x=>x.w);
+}
+
+// ===== 制限時間のタイマー =====
+let timer=null,deadline=0,retryShown=false;
+function clearTimer(){if(timer){clearInterval(timer);timer=null}}
+function drawTimer(rem){
+  const r=Math.max(0,rem);
+  $("tnum").textContent="残り "+(r/1000).toFixed(1)+"秒";
+  $("tfill").style.width=(r/(TIME_LIMIT*1000)*100)+"%";
+  $("timer").classList.toggle("low",r<=3000);
+}
+function startTimer(){
+  clearTimer();
+  deadline=Date.now()+TIME_LIMIT*1000;
+  drawTimer(TIME_LIMIT*1000);
+  timer=setInterval(()=>{
+    const rem=deadline-Date.now();
+    if(rem<=0){drawTimer(0);judge($("ans").value,true)}else drawTimer(rem);
+  },50);
+}
+
+function start(list){
+  if(!WORDS.length)return;
+  qs=list?shuffle(list.slice()):shuffle(pickWords(Math.min(+$("num").value,WORDS.length)));
+  idx=0;right=0;wrong=[];show("quiz");ask();
+}
+function ask(){
+  locked=false;retryShown=false;clearTimer();
+  $("next").classList.add("hide");$("ety").classList.add("hide");$("ety").classList.remove("note");
+  const w=qs[idx];
+  $("prog").textContent=(idx+1)+" / "+qs.length;$("score").textContent="正解 "+right;
+  $("barf").style.width=(idx/qs.length*100)+"%";
+  $("qtext").textContent=w.j;
+  const hl=$("hintline");hl.textContent=hintOf(w.e);hl.classList.toggle("hide",$("hint").value!=="1");
+  const inp=$("ans");inp.value="";inp.disabled=false;inp.className="";$("submit").disabled=false;
+  inp.focus();
+  startTimer();
+}
+function effect(ok){
+  const fx=$("fx");fx.innerHTML="";const m=document.createElement("div");m.className="mark "+(ok?"o":"x");fx.appendChild(m);
+  setTimeout(()=>{if(fx.contains(m))fx.removeChild(m)},450);
+}
+function addLine(parent,text){parent.appendChild(document.createElement("br"));parent.appendChild(document.createTextNode(text))}
+
+// 判定(timeout=true のときは入力内容にかかわらず不正解)
+function judge(typed,timeout){
+  if(locked)return;
+  const w=qs[idx],inp=$("ans"),ans=accepted(w);
+  const ok=!timeout&&ans.some(n=>norm2(n)===norm2(typed));
+  if(!ok&&!timeout){ // 時間内なら、まちがえても何度でも答え直せる(タイマーはそのまま進む)
+    locked=false;retryShown=true;
+    const ety=$("ety");ety.innerHTML="";ety.classList.remove("note");
+    const b=document.createElement("b");b.textContent="ちがいます。時間内なら何度でも答え直せます";ety.appendChild(b);
+    ety.classList.remove("hide");effect(false);
+    inp.classList.add("ng");inp.focus();inp.select();
+    return;
+  }
+  locked=true;clearTimer();
+  inp.disabled=true;$("submit").disabled=true;inp.classList.add(ok?"ok":"ng");
+  const rec=stats.w[w.e]||(stats.w[w.e]={c:0,n:0});
+  stats.ans++;effect(ok);addDaily(ok);
+  if(ok){right++;stats.ok++;rec.c++;$("score").textContent="正解 "+right;wr(KEY,stats);
+    const own=new Set(formsOf(w.e).concat(...formsOf(w.e).map(f=>READ[f]||[])));const alt=![...own].some(n=>norm2(n)===norm2(typed));
+    if(alt){const ety=$("ety");ety.innerHTML="";ety.classList.add("note");const b=document.createElement("b");b.textContent="「"+typed.trim()+"」も正解です";ety.appendChild(b);addLine(ety,"出題の単語: "+w.e);ety.classList.remove("hide")}
+    setTimeout(advance,alt?1800:500)}
+  else{
+    rec.n++;wrong.push(w);wr(KEY,stats);
+    const ety=$("ety");ety.innerHTML="";
+    const b=document.createElement("b");b.textContent="正解: "+w.e+(READ[formsOf(w.e)[0]]?"(読み: "+READ[formsOf(w.e)[0]][0]+")":"");ety.appendChild(b);
+    const t=typed.trim();
+    addLine(ety,timeout?"時間切れです"+(t?"(入力: "+t+")":""):"あなたの答え: "+t);
+    addLine(ety,"語源: "+w.y);
+    ety.classList.remove("hide");
+    $("next").textContent=idx===qs.length-1?"結果を見る":"次へ";$("next").classList.remove("hide");$("next").focus();
+  }
+}
+function trySubmit(){
+  const v=$("ans").value;
+  if(!v.trim()){$("ans").focus();return} // 空のままでは回答にしない
+  judge(v,false);
+}
+$("submit").onclick=trySubmit;
+// 日本語入力の変換確定のEnterでは回答しない
+$("ans").addEventListener("input",()=>{$("ans").classList.remove("ng");if(retryShown){$("ety").classList.add("hide");retryShown=false}});
+$("ans").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();trySubmit()}});
+
+function advance(){idx++;idx<qs.length?ask():finish()}
+$("next").onclick=advance;
+
+// コインが飛び散る演出
+function burst(n){
+  for(let i=0;i<n;i++){
+    const c=document.createElement("span");c.className="coin cfly";
+    c.style.setProperty("--dx",(Math.random()*120-60)+"px");
+    c.style.setProperty("--dn",(40+Math.random()*60)+"px");
+    c.style.animationDelay=(Math.random()*.2)+"s";
+    document.body.appendChild(c);setTimeout(()=>c.remove(),1300);
+  }
+}
+
+// 結果画面のコイン表示(数字が増えていく)
+function showCoins(gain,real,total){
+  const num=$("coinNum");
+  $("coinline").className="coinline "+(gain>=0?"gain":"loss");
+  $("cdetail").textContent="正解 "+right+"問×5 − ミス "+wrong.length+"問×3 / 所持コイン "+total+(real!==gain?(gain>0?"(上限は9999999です)":"(0より下にはなりません)"):"");
+  const t0=performance.now();
+  (function step(t){const k=Math.min(1,(t-t0)/600),v=Math.round(gain*k);num.textContent=(v>0?"+":"")+v;if(k<1)requestAnimationFrame(step)})(t0);
+  if(gain>0)burst(Math.min(8,3+Math.floor(gain/20)));
+}
+
+function finish(){
+  clearTimer();
+  stats.rounds++;wr(KEY,stats);renderStats();
+  show("result");$("barf").style.width="100%";
+  const p=Math.round(right/qs.length*100);
+  $("final").textContent=right+" / "+qs.length+"("+p+"%)";
+  $("msg").textContent=p>=90?"すばらしい!":p>=70?"いい調子です。":"間違えた単語を解説と一緒に復習しましょう。";
+  $("wrongBox").innerHTML=wrong.length?"<ul>"+wrong.map(w=>"<li><b>"+esc(w.e)+"</b> … "+esc(w.j)+"<br><span class='sub'>"+esc(w.y)+"</span></li>").join("")+"</ul>":"";
+  $("retry").classList.toggle("hide",!wrong.length);
+  // コイン: 正解1問+5、ミス1問−3
+  const gain=right*5-wrong.length*3,before=getCoins(),after=Math.min(9999999,Math.max(0,before+gain));
+  setCoins(after);coinLog(after-before);showCoins(gain,after-before,after);
+}
+$("start").onclick=()=>start();
+$("again").onclick=()=>{show("setup");renderStats()};
+$("retry").onclick=()=>start(wrong.slice());
+$("addBtn").onclick=()=>$("adder").classList.remove("hide");
+$("closeAdd").onclick=()=>$("adder").classList.add("hide");
+$("doAdd").onclick=()=>{const t=$("bulk").value;const n=parse(t);if(n){extra=(typeof extra==="string"?extra:"")+"\n"+t;wr(XKEY,extra)}$("bulk").value="";renderStats();alert(n+"語を追加しました")};
+</script>
+</body>
+</html>

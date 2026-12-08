@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>暗記クイズ ホーム</title>
+
+<style>
+:root{
+  --blue:#2d8cf0;
+  --blue-dk:#1b5fc0;
+  --navy:#17365f;
+  --sky:#e3f3ff;
+  --off:#a9c3dc;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+/* 画面の外側(横長の画面でステージの左右が余るときに見える部分) */
+body{font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;color:var(--navy);overflow:hidden;
+  background:linear-gradient(160deg,#8fbfe6 0%,#c5e0f5 60%,#e3f3ff 100%)}
+button{font:inherit;color:inherit}
+
+/* ===== ステージ =====
+   スマホを横にしたゲーム画面(1250×577)の比率で作り、画面に合わせて拡大・縮小します。
+   横長の画面でも、横幅が広がりすぎないようにここで止めます。(JSの fit() が大きさを決めます) */
+.stage{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;overflow:hidden;
+  box-shadow:0 0 40px rgba(20,60,120,.25)}
+
+/* 背景画像。無ければ空色のグラデーション */
+.bg{position:absolute;inset:0;
+  background:
+    url("picture/background.png") center/cover no-repeat,
+    repeating-linear-gradient(115deg,rgba(255,255,255,.35) 0 38px,transparent 38px 90px),
+    linear-gradient(160deg,#b9e3ff 0%,#e9f6ff 55%,#ffffff 100%)}
+
+/* ===== 上部 ===== */
+.top{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px 12px;
+  padding:calc(14px + env(safe-area-inset-top)) 24px 0 18px}
+
+/* 左上: ユーザー情報(クリックでユーザー情報ページへ)。丸いアイコンが帯の左にはみ出す */
+.user{position:relative;display:block;width:340px;height:112px;color:#fff;text-decoration:none;cursor:pointer;
+  filter:drop-shadow(0 4px 6px rgba(20,60,120,.35));transition:filter .15s}
+.user:hover{filter:drop-shadow(0 4px 6px rgba(20,60,120,.35)) brightness(1.1)}
+.user:focus-visible{outline:3px solid #ffcf33;outline-offset:3px}
+.upill{position:absolute;left:46px;right:0;top:6px;bottom:6px;display:flex;align-items:center;padding:0 36px 0 62px;
+  background:linear-gradient(120deg,#23508f 0%,var(--navy) 65%);border-left:8px solid #5cc2ff;
+  clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%)}
+.uav{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:2;width:98px;height:98px;border-radius:50%;overflow:hidden;
+  display:grid;place-items:center;color:#cfe8ff;
+  background:radial-gradient(circle at 35% 25%,#3f7fd0,var(--navy) 75%);
+  border:4px solid #fff;box-shadow:0 0 0 3px #5cc2ff}
+.uav svg{width:62%;height:62%;fill:currentColor;display:block}
+.uav img{width:100%;height:100%;object-fit:cover;display:block}
+.uinfo{min-width:0;flex:1}
+.lvline{display:flex;align-items:baseline;gap:4px;line-height:1;font-style:italic}
+.lvline small{font-size:14px;letter-spacing:.08em;color:#ffd75e;font-weight:700}
+.lvline b{font-size:30px;font-weight:800;text-shadow:0 2px 4px rgba(0,0,0,.4)}
+.ucnt{margin-left:auto;font-size:11.5px;color:#e3f3ff;font-variant-numeric:tabular-nums;font-style:normal}
+.ubar{position:relative;height:9px;margin-top:5px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.35);overflow:hidden}
+.ubar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd75e,#ffb800)}
+.unext{font-size:11.5px;color:#bfe0ff;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uname{font-weight:700;font-size:17px;line-height:1.25;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 右上: コイン + ボタン + ガイドミッション */
+.right{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:14px}
+.row{display:flex;align-items:center;gap:8px}
+.skew{transform:skewX(-8deg)}
+.skew>*{transform:skewX(8deg)}
+.pill{display:flex;align-items:center;height:40px;padding:0 22px 0 12px;background:rgba(255,255,255,.9);
+  box-shadow:0 3px 10px rgba(30,90,160,.22);backdrop-filter:blur(4px)}
+.pill>span{display:flex;align-items:center;gap:8px}
+.pill b{font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:.04em;color:var(--navy)}
+.coinimg{width:60px;height:60px;margin:-10px 0 -10px -6px;object-fit:contain;display:block}
+.coin{display:inline-block;width:56px;height:56px;margin:-8px 0 -8px -6px;border-radius:50%;position:relative;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffcf33 55%,#d99a00);border:4px solid #b87800;box-shadow:0 4px 8px rgba(0,0,0,.3)}
+.coin::after{content:"";position:absolute;inset:22%;border:1.5px solid rgba(150,95,0,.55);border-radius:50%}
+
+/* 正方形のボタン(機能は今後) */
+.sq{width:58px;height:40px;display:grid;place-items:center;padding:0;border:0;cursor:pointer;color:var(--navy);
+  background:rgba(255,255,255,.9);box-shadow:0 3px 10px rgba(30,90,160,.22);backdrop-filter:blur(4px);transition:background .15s}
+.sq:hover{background:#fff}
+.mailbtn{position:relative;overflow:visible}
+.badge{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;padding:0 5px;display:grid;place-items:center;border-radius:11px;background:#e5483d;color:#fff;font-size:12px;font-weight:800;border:2px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.3);transform:skewX(8deg)}
+.badge[hidden]{display:none}
+.sq:focus-visible,.guide:focus-visible,.dict:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.ic{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ガイドミッション(丸いボタン) */
+.guide{position:relative;width:84px;height:84px;margin-right:28px;padding:0;border-radius:50%;cursor:pointer;color:#fff;
+  background:radial-gradient(circle at 35% 25%,#7fd6ff,var(--blue) 60%,var(--blue-dk));
+  border:3px solid #fff;box-shadow:0 0 0 2px var(--blue),0 4px 10px rgba(30,90,160,.35);transition:transform .15s}
+.guide{display:block;text-decoration:none}
+.guide:hover{transform:translateY(-2px)}
+.guide.has-img{width:132px;height:132px;margin-right:18px;border-radius:0;background:none;border:0;box-shadow:none;filter:drop-shadow(0 4px 6px rgba(30,90,160,.35))}
+.guide.has-img img{width:100%;height:100%;object-fit:contain;display:block}
+.guide.has-img span{bottom:-14px;font-size:12px}
+.dict-ico.has-img{width:160px;height:150px;border-radius:0;background:none;border:0;box-shadow:none;filter:drop-shadow(0 4px 6px rgba(30,90,160,.35))}
+.dict-ico.has-img img{width:100%;height:100%;object-fit:contain;display:block}
+.dict-ico.has-img+.dict-lb{margin-top:-6px;position:relative;font-size:15px}
+.guide .ic{width:32px;height:32px;margin:0 auto 10px}
+.guide span{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);white-space:nowrap;padding:1px 7px;
+  background:var(--navy);color:#fff;font-size:10.5px;font-weight:700;border-radius:10px;border:1px solid #fff}
+
+/* 右下: ミッションボタン */
+.dict{display:block;text-decoration:none;color:inherit;position:absolute;right:62px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:2;
+  width:160px;padding:0;background:none;border:0;cursor:pointer;text-align:center;transition:transform .15s}
+.dict:hover{transform:translateY(-3px)}
+.dict-ico{display:grid;place-items:center;width:100px;height:76px;color:#fff;border-radius:12px 12px 6px 6px;
+  background:linear-gradient(160deg,#5cb2ff,var(--blue-dk));border:3px solid #fff;box-shadow:0 0 0 2px var(--blue),0 4px 10px rgba(30,90,160,.35)}
+.dict-ico .ic{width:38px;height:38px}
+.dict-lb{display:block;margin-top:-6px;padding:2px 0;background:var(--navy);color:#fff;font-weight:700;font-size:14px;letter-spacing:.14em;border:2px solid #fff;border-radius:4px}
+
+/* ===== 下のレーン: 角の丸い細いバー。アイコンは上にはみ出す ===== */
+.lane{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 140px);bottom:calc(24px + env(safe-area-inset-bottom));z-index:1}
+.lane-bar{position:absolute;left:0;right:0;bottom:0;top:34px;border-radius:26px;
+  background:rgba(255,255,255,.66);border:2px solid rgba(255,255,255,.95);
+  box-shadow:0 3px 12px rgba(30,90,160,.2);backdrop-filter:blur(6px)}
+.lane-scroll{position:relative;display:flex;justify-content:safe center;gap:10px;overflow-x:auto;
+  padding:4px 24px 6px;scrollbar-width:thin}
+.item{flex:0 0 auto;width:96px;text-align:center;color:var(--navy);text-decoration:none;position:relative}
+.ico{width:58px;height:58px;margin:0 auto 2px;display:grid;place-items:center;font-size:26px;font-weight:700;color:#fff;border-radius:14px;
+  background:linear-gradient(160deg,#5cb2ff,var(--blue-dk));border:3px solid #fff;box-shadow:0 0 0 2px var(--blue),0 4px 8px rgba(30,90,160,.3);transition:transform .15s}
+a.item:hover .ico{transform:translateY(-4px)}
+a.item:focus-visible{outline:3px solid var(--navy);outline-offset:3px;border-radius:12px}
+.nm{font-size:13px;font-weight:700;line-height:1.25;white-space:nowrap}
+.nm small{display:block;font-size:10px;font-weight:400;color:#35557a;line-height:1.1}
+.tag{position:absolute;top:-4px;right:8px;z-index:1;padding:0 7px;background:#ffcf33;color:var(--navy);font-size:10px;font-weight:700;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.item.off .ico{background:var(--off);box-shadow:0 0 0 2px #c9dae9;color:#fff}
+.item.more .ico{background:linear-gradient(160deg,#ffd75e,#e0a000);box-shadow:0 0 0 2px #e0a000,0 4px 8px rgba(120,80,0,.3)}
+
+/* 縦長の画面(スマホを縦に持ったとき)は拡大縮小せず、画面いっぱいに並べる */
+@media (max-width:699px),(orientation:portrait){
+  .user{width:100%}
+  .lane{left:8px;right:8px;transform:none;width:auto;max-width:none;bottom:calc(10px + env(safe-area-inset-bottom))}
+  .lane-scroll{padding:4px 12px 6px}
+  .dict{right:14px;bottom:calc(112px + env(safe-area-inset-bottom))}
+  .guide.has-img{width:104px;height:104px}
+  .dict-ico.has-img{width:130px;height:122px}
+  .dict{width:130px}
+}
+/* 教科アイコンが画像のとき(画像は枠の中いっぱいに表示) */
+.ico{overflow:hidden}
+.ico img{width:100%;height:100%;object-fit:cover;display:block}
+.ico.has-img{background:#fff}
+.item.off .ico.has-img img{filter:grayscale(1) opacity(.55)}
+@media (prefers-reduced-motion:reduce){.guide,.dict,.ico,.user{transition:none}}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="bg"></div>
+
+  <div class="top">
+    <!-- 左上: ユーザー名・レベル・次のレベルまで(クリックでユーザー情報ページへ) -->
+    <a class="user" href="User.html" aria-label="ユーザー情報を見る">
+      <span class="uav" id="uav"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.6-4.6 4-7 8.5-7s7.900 2.400 8.500 7z"/></svg></span>
+      <div class="upill">
+        <div class="uinfo">
+          <div class="lvline"><small>Lv.</small><b id="lvNum">1</b><span class="ucnt" id="lvCnt">0 / 50</span></div>
+          <div class="ubar" role="progressbar" aria-label="次のレベルまでの進み具合" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0" id="ubar"><i id="lvFill"></i></div>
+          <div class="unext" id="nextTxt">次のレベルまであと50問</div>
+          <div class="uname" id="uname">ゲスト</div>
+        </div>
+      </div>
+    </a>
+
+    <!-- 右上 -->
+    <div class="right">
+      <div class="row">
+        <div class="pill skew"><span><img class="coinimg" src="picture/coin.png" alt="コイン" onerror="this.outerHTML='<i class=coin></i>'"><b id="coinTotal">0000000</b></span></div>
+        <!-- 今後ボタンとして実装する予定(今は何も起きません) -->
+        <a class="sq skew" href="guide.html" aria-label="ガイド" title="ガイド" style="text-decoration:none">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.600 2.200c-.7.400-1.100.9-1.100 1.800"/><path d="M12 17.200v.1"/></svg>
+        </a>
+        <a class="sq skew mailbtn" href="mail.html" aria-label="お知らせ" title="お知らせ" style="text-decoration:none">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          <span class="badge" id="mailBadge" hidden>0</span>
+        </a>
+      </div>
+      <a class="guide" href="mission.html" data-slotimg="Mission_icon.png" aria-label="ミッションを見る">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.5h6V6H9z"/><path d="M9 13l2 2 4-4"/></svg>
+        <span>ミッション</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 右下: ランキング(ランキングページへ) -->
+  <a class="dict" href="ranking.html" aria-label="ランキングを見る">
+    <span class="dict-ico" data-slotimg="Ranking_icon.png"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/><path d="M12 14v4M8 20h8"/></svg></span>
+    <span class="dict-lb">ランキング</span>
+  </a>
+
+  <nav class="lane" aria-label="教科を選ぶ">
+    <div class="lane-bar"></div>
+    <div class="lane-scroll">
+      <a class="item" href="quiz_page_file/English_file/English(1).html">
+        <span class="tag">PLAY</span>
+        <div class="ico" data-img="English_icon.png">英</div>
+        <div class="nm">単語（初級）</div>
+      </a>
+      <a class="item" href="quiz_page_file/English_file/English(2).html">
+        <span class="tag">PLAY</span>
+        <div class="ico" data-img="English_icon.png">英</div>
+        <div class="nm">単語（中級）</div>
+      </a>
+      <a class="item" href="quiz_page_file/English_file/English(3).html">
+        <span class="tag">PLAY</span>
+        <div class="ico" data-img="English_icon.png">英</div>
+        <div class="nm">単語（上級）</div>
+      </a>
+      <a class="item" href="quiz_page_file/Japanese_file/Kobun.html">
+        <span class="tag">PLAY</span>
+        <div class="ico" data-img="Cobun.png">古</div>
+        <div class="nm">古文単語</div>
+      </a>
+      <a class="item" href="quiz_page_file/Japanese_file/Bungakusi.html">
+        <span class="tag">PLAY</span>
+        <div class="ico" data-img="Bungakushi.png">文</div>
+        <div class="nm">文学史</div>
+      </a>
+      <a class="item more" href="other.html">
+        <div class="ico" data-img="Other.png">…</div>
+        <div class="nm">その他一覧</div>
+      </a>
+    </div>
+  </nav>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="fbsync.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+// レベルの計算: Lv.1→2は LV_BASE 問、そこから1レベル上がるごとに必要な問題数が LV_GROW 問ずつ増える
+// (50, 60, 70, 80 ... 問)。数字を変えれば増え方を調整できます。
+const LV_BASE=50, LV_GROW=10;
+function levelOf(total){
+  let lv=1,rem=total,need=LV_BASE;
+  while(rem>=need&&lv<100000){rem-=need;lv++;need=LV_BASE+LV_GROW*(lv-1)}
+  return {lv:lv,inLv:rem,need:need};
+}
+
+// ===== 画面に合わせてステージの大きさを決める =====
+// 横長の画面: スマホ横画面のゲームと同じ比率(1250×577)で表示し、画面に合わせて拡大縮小する。
+//   ・画面が横に広すぎるときは、横幅を広げずに中央へ置く
+//   ・画面が縦に余るときは、ステージを縦に伸ばして画面いっぱいにする
+// 縦長の画面(スマホを縦に持った場合など): 拡大縮小せず、そのまま画面いっぱいに並べる
+const BASE_W=1250,BASE_H=577;
+function fit(){
+  const st=$("stage"),iw=innerWidth,ih=innerHeight;
+  if(iw>=700&&iw>ih){
+    const s=Math.min(iw/BASE_W,ih/BASE_H);
+    const h=ih/s; // 画面の高さをちょうど埋める(広い画面では BASE_H になる)
+    st.style.width=BASE_W+"px";
+    st.style.height=h+"px";
+    st.style.transform="translate("+((iw-BASE_W*s)/2)+"px,"+((ih-h*s)/2)+"px) scale("+s+")";
+  }else{
+    st.style.width="100%";st.style.height="100%";st.style.transform="none";
+  }
+}
+fit();
+addEventListener("resize",fit);
+
+// ===== 教科アイコンの画像 =====
+// picture フォルダ(コインの画像と同じ場所)に「English_icon.png」のような名前で画像を置くと、文字のアイコンが画像に変わります。
+// 画像がまだ無いアイコンは、これまでの文字のアイコンのまま表示されます。
+const ICON_DIR="picture/";
+function setIconImage(box,file){
+  if(!box||!file)return;
+  const img=new Image();img.alt="";img.decoding="async";
+  img.onload=()=>{box.textContent="";box.classList.add("has-img");box.appendChild(img)};
+  img.src=ICON_DIR+file;
+}
+document.querySelectorAll(".ico[data-img]").forEach(b=>setIconImage(b,b.dataset.img));
+
+// ランキング・ミッションのアイコン画像(picture フォルダに Ranking_icon.png / Mission_icon.png を置くと画像になります)
+document.querySelectorAll("[data-slotimg]").forEach(b=>{
+  const img=new Image();img.alt="";img.decoding="async";
+  img.onload=()=>{const sv=b.querySelector("svg");if(sv)sv.remove();b.classList.add("has-img");b.insertBefore(img,b.firstChild)};
+  img.src=ICON_DIR+b.dataset.slotimg;
+});
+
+// ユーザーのアイコン(ユーザー情報ページで設定した画像)
+try{const u=localStorage.getItem("usericon_v1");if(u){const im=new Image();im.alt="";im.onload=()=>{const a=$("uav");a.textContent="";a.appendChild(im)};im.src=u}}catch(e){}
+
+// ユーザー名
+try{$("uname").textContent=localStorage.getItem("username_v1")||"ゲスト"}catch(e){}
+
+// すべてのクイズの回答数を合計して、レベルと次のレベルまでの問題数を出す
+function readAns(k){
+  try{const s=JSON.parse(localStorage.getItem(k))||{};return s.ans||0}catch(e){return 0}
+}
+try{
+  const keys=["eitango_stats_v2","eitango2_stats_v1","eitango3_stats_v1","kobun_stats_v1","bungaku_stats_v1","hyoron_stats_v1","nihonshi_stats_v1","sekaishi_stats_v1","kagaku_muki_stats_v1","kagaku_yuki_stats_v1","kagaku_kiso_stats_v1","seibutsu_kiso_stats_v1","kanyouku_stats_v1","eijukugo_stats_v1"];
+  const ans=keys.reduce((s,k)=>s+readAns(k),0);
+  const L=levelOf(ans),inLv=L.inLv;
+  $("lvNum").textContent=L.lv;
+  $("nextTxt").textContent="次のレベルまであと"+(L.need-inLv)+"問";
+  $("lvCnt").textContent=inLv+" / "+L.need;
+  $("lvFill").style.width=(inLv/L.need*100)+"%";
+  $("ubar").setAttribute("aria-valuemax",L.need);
+  $("ubar").setAttribute("aria-valuenow",inLv);
+}catch(e){}
+
+// コイン(7桁): 一度だけ0に戻す(戻したあとは印が付き、二度とは戻りません)
+try{if(!localStorage.getItem("coins_reset_v2")){localStorage.setItem("coins_v1","0");localStorage.setItem("coins_reset_v2","1")}}catch(e){}
+try{const c=parseInt(localStorage.getItem("coins_v1"))||0;$("coinTotal").textContent=String(Math.min(9999999,Math.max(0,c))).padStart(7,"0")}catch(e){}
+
+// ===== 今後実装するボタン =====
+// data-action が付いたボタンを押したときの処理は、ここに書き足します。
+// ("slot-1" / "mail" / "guide-mission")
+document.querySelectorAll("[data-action]").forEach(b=>{
+  b.addEventListener("click",()=>{
+    // 例: if(b.dataset.action==="mail") location.href="mail.html";
+  });
+});
+// お知らせ(未読の数を赤いバッジで表示。ランキングで1位になっていたら、報告が届きます)
+function mailBadge(){try{const n=window.FB?FB.mailUnread():0,b=$("mailBadge");b.textContent=n>99?"99+":n;b.hidden=!n}catch(e){}}
+try{if(window.FB)FB.mailSeed()}catch(e){}
+mailBadge();
+try{if(window.FB)FB.sync().then(()=>FB.collectAwards()).then(mailBadge).catch(function(){})}catch(e){}
+</script>
+<script src="bg.js"></script>
+</body>
+</html>

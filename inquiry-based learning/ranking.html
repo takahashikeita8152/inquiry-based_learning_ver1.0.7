@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ランキング</title>
+<style>
+:root{--blue:#2d8cf0;--blue-dk:#1b5fc0;--navy:#17365f;--sky:#e3f3ff;--gold:#ffcf33}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;color:var(--navy);min-height:100vh;
+  background:linear-gradient(180deg,#bfe5ff,#eaf6ff 40%,#fff)}
+.wrap{max-width:1000px;margin:0 auto;padding:14px 14px 40px}
+.layout{display:grid;grid-template-columns:minmax(0,640px) minmax(0,320px);gap:20px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:1fr}.aside{order:-1}}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.back{display:inline-block;padding:7px 14px;background:var(--navy);color:#fff;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px}
+h1{font-size:22px;letter-spacing:.06em}
+.tabs{display:flex;gap:8px;margin:10px 0}
+.tab{flex:1;padding:11px 0;border:2px solid var(--blue);background:#fff;color:var(--blue-dk);font-weight:700;font-size:16px;border-radius:10px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--blue);color:#fff}
+.range{font-size:13px;color:#456;margin:4px 2px 2px}
+.range.left{font-weight:700;color:var(--blue-dk);margin-bottom:10px}
+.me{padding:10px 14px;background:#fff;border:2px solid var(--blue);border-radius:10px;margin-bottom:10px;font-weight:700}
+.list{list-style:none;padding:0;display:grid;gap:6px}
+.row{display:grid;grid-template-columns:40px 42px 1fr auto;align-items:center;gap:8px;padding:10px 12px;background:#fff;border-radius:10px;box-shadow:0 2px 6px rgba(30,90,160,.15)}
+.row.mine{outline:3px solid var(--gold);background:#fffbe6}
+.av{width:42px;height:42px;border-radius:50%;overflow:hidden;display:grid;place-items:center;color:#cfe8ff;background:radial-gradient(circle at 35% 25%,#3f7fd0,var(--navy) 75%);border:2px solid #fff;box-shadow:0 0 0 2px var(--blue)}
+.av svg{width:62%;height:62%;fill:currentColor}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.rk{font-size:20px;font-weight:800;text-align:center}
+.r1 .rk{color:#d99a00}.r2 .rk{color:#8a97a5}.r3 .rk{color:#b5651d}
+.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.pt{font-variant-numeric:tabular-nums;font-weight:800;font-size:18px}
+.pt small{font-size:12px;font-weight:700;margin-left:2px}
+.msg{padding:14px;background:#fff;border-radius:10px;line-height:1.7;font-size:14px}
+.msg.err{border:2px solid #d33;color:#a11}
+button.re{margin-top:10px;padding:8px 16px;border:0;background:var(--navy);color:#fff;border-radius:8px;font-weight:700;cursor:pointer}
+.aside{position:sticky;top:14px}
+.t1{padding:18px 16px 20px;text-align:center;background:linear-gradient(180deg,#fff9de,#fff 60%);border:3px solid var(--gold);border-radius:18px;box-shadow:0 4px 14px rgba(200,150,0,.3)}
+.t1h{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;color:#b57d00;letter-spacing:.08em}
+.t1h svg{width:26px;height:26px;fill:var(--gold);stroke:#b57d00;stroke-width:1.2;stroke-linejoin:round}
+.t1av{width:132px;height:132px;margin:12px auto 10px;border-radius:50%;overflow:hidden;display:grid;place-items:center;color:#cfe8ff;
+  background:radial-gradient(circle at 35% 25%,#3f7fd0,var(--navy) 75%);border:5px solid #fff;box-shadow:0 0 0 4px var(--gold),0 6px 14px rgba(30,60,120,.3)}
+.t1av svg{width:62%;height:62%;fill:currentColor}
+.t1av img{width:100%;height:100%;object-fit:cover;display:block}
+.t1nm{font-size:20px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t1pt{margin-top:4px;font-variant-numeric:tabular-nums}
+.t1pt b{font-size:34px;font-weight:800;color:#b57d00}
+.t1pt small{font-size:14px;font-weight:700;margin-left:4px}
+.t1sub{min-height:1.4em;margin-top:2px;font-size:12px;color:#765}
+.note{margin-top:14px;font-size:12px;color:#567;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="home.html">← ホーム</a><h1>ランキング</h1></div>
+  <div class="layout">
+  <div class="main">
+  <div class="tabs" role="tablist">
+    <button class="tab" id="tD" role="tab" aria-selected="true">今日</button>
+    <button class="tab" id="tW" role="tab" aria-selected="false">今週</button>
+    <button class="tab" id="tM" role="tab" aria-selected="false">今月</button>
+  </div>
+  <div class="range" id="range"></div>
+  <div class="range left" id="left"></div>
+  <div class="me" id="me" hidden></div>
+  <ol class="list" id="list"></ol>
+  <div id="status" class="msg">読み込み中…</div>
+  <button class="re" id="re" type="button">更新</button>
+  <p class="note">合計コイン = 期間中に増減したコインの合計です(クイズの結果とミッション報酬)。締め切りはすべて午後9時です(日間は毎日、週間は日曜日、月間は月末)。期間が変わると0から数え直します。1位になると、ホームの「お知らせ」に報告が届きます。同じ端末・ブラウザでのデータが送られます。ユーザー名はユーザー情報ページで変更できます(本名は使わないでください)。</p>
+  </div>
+  <aside class="aside" id="top1" aria-label="現在の1位">
+    <div class="t1">
+      <div class="t1h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.500 4L12 5l4.500 7L21 8l-2 11H5z"/></svg><span id="t1lb">今日の1位</span></div>
+      <div class="t1av" id="t1av"></div>
+      <div class="t1nm" id="t1nm">-</div>
+      <div class="t1pt"><b id="t1pt">-</b><small>コイン</small></div>
+      <div class="t1sub" id="t1sub"></div>
+    </div>
+  </aside>
+  </div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="fbsync.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let mode="d",rows=[],loaded=false;
+const fmt=n=>(n<0?"-":"")+String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g,",");
+function refDate(){return FB.gnow()}
+function leftText(){
+  const e=FB.bounds(mode,refDate()).end,ms=Math.max(0,e-Date.now()),min=Math.floor(ms/60000);
+  const d=Math.floor(min/1440),h=Math.floor(min%1440/60),m=min%60;
+  return "締め切りまで あと "+(d?d+"日 ":"")+h+"時間 "+m+"分";
+}
+function rangeText(){const b=FB.bounds(mode,refDate());return FB.fmtT(b.start)+" 〜 "+FB.fmtT(b.end)}
+const AV_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.6-4.6 4-7 8.5-7s7.900 2.400 8.500 7z"/></svg>';
+function renderTop(a){
+  $("t1lb").textContent={d:"今日",w:"今週",m:"今月"}[mode]+"の1位";
+  const av=$("t1av");av.textContent="";
+  if(!a.length){av.innerHTML=AV_SVG;$("t1nm").textContent="まだいません";$("t1pt").textContent="-";$("t1sub").textContent="";return}
+  const t=a[0],tie=a.filter(r=>r.v===t.v).length;
+  if(/^data:image\//.test(t.icon)){const im=document.createElement("img");im.alt="";im.src=t.icon;av.appendChild(im)}else av.innerHTML=AV_SVG;
+  $("t1nm").textContent=t.name+(t.id===FB.pid()?"(あなた)":"");
+  $("t1pt").textContent=fmt(t.v);
+  $("t1sub").textContent=tie>1?"同率1位が "+tie+" 人います":"";
+}
+function render(){
+  ["D","W","M"].forEach(k=>$("t"+k).setAttribute("aria-selected",k.toLowerCase()===mode));
+  $("range").textContent=rangeText();$("left").textContent=leftText();
+  const ref=refDate();
+  const a=rows.map(r=>({id:r.id,name:r.name||"ゲスト",icon:typeof r.icon==="string"?r.icon:"",v:FB.valueOf(r,mode,ref)}))
+    .filter(r=>r.v!==null).sort((x,y)=>y.v-x.v||x.name.localeCompare(y.name));
+  const list=$("list");list.innerHTML="";
+  const myId=FB.pid();
+  a.slice(0,50).forEach((r,i)=>{
+    const li=document.createElement("li");li.className="row r"+(i+1)+(r.id===myId?" mine":"");
+    const rk=document.createElement("span");rk.className="rk";rk.textContent=i+1;
+    const av=document.createElement("span");av.className="av";
+    if(/^data:image\//.test(r.icon)){const im=document.createElement("img");im.alt="";im.src=r.icon;av.appendChild(im)}
+    else av.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.6-4.6 4-7 8.5-7s7.900 2.400 8.500 7z"/></svg>';
+    const nm=document.createElement("span");nm.className="nm";nm.textContent=r.name+(r.id===myId?"(あなた)":"");
+    const pt=document.createElement("span");pt.className="pt";pt.textContent=fmt(r.v);
+    const sm=document.createElement("small");sm.textContent="コイン";pt.appendChild(sm);
+    li.append(rk,av,nm,pt);list.appendChild(li);
+  });
+  renderTop(a);
+  const idx=a.findIndex(r=>r.id===myId);
+  const me=$("me");
+  if(idx>=0){me.hidden=false;me.textContent="あなたの順位:"+(idx+1)+"位 / "+a.length+"人(合計 "+fmt(a[idx].v)+" コイン)"}
+  else me.hidden=true;
+  const st=$("status");
+  if(loaded&&!a.length){st.hidden=false;st.className="msg";st.textContent="まだ記録がありません。クイズをやってコインを集めましょう。"}
+  else st.hidden=true;
+}
+function load(){
+  const st=$("status");st.hidden=false;st.className="msg";st.textContent="読み込み中…";
+  FB.sync().then(()=>FB.fetchAll()).then(r=>{rows=r;loaded=true;render();try{FB.collectAwards()}catch(e){}}).catch(e=>{
+    st.hidden=false;st.className="msg err";
+    st.textContent="読み込めませんでした。"+(e&&e.code==="permission-denied"?"Firestore のルールで拒否されています(テストモードの期限切れ、またはルール設定を確認してください)。":(e&&e.message)||"");
+  });
+}
+$("tD").onclick=()=>{mode="d";render()};
+$("tW").onclick=()=>{mode="w";render()};
+$("tM").onclick=()=>{mode="m";render()};
+$("re").onclick=load;
+render();setInterval(()=>{$("left").textContent=leftText()},30000);
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英単語9択クイズ</title>
+<style>
+:root{--blue:#2d8cf0;--blue-dk:#1b5fc0;--navy:#17365f;--sky:#e3f3ff;--red:#e11d2e;--ok:#1f9d63;--ng:#d6453b;--okbg:rgba(220,250,234,.92);--ngbg:rgba(255,230,226,.94)}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;color:var(--navy);background:var(--sky);line-height:1.6}
+
+/* 背景画像(ホームと同じ) */
+.bg{position:fixed;inset:0;z-index:-1;background:url("picture/background.png") center/cover no-repeat,linear-gradient(160deg,#b9e3ff 0%,#e9f6ff 55%,#fff 100%)}
+.bg::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.18)}
+
+/* 上のバー */
+.head{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:0 auto;padding:14px 16px 0}
+.back{display:inline-block;padding:7px 20px;background:rgba(255,255,255,.78);color:var(--navy);text-decoration:none;font-weight:700;border-left:6px solid var(--blue);box-shadow:0 4px 14px rgba(30,90,160,.2);backdrop-filter:blur(6px);transform:skewX(-8deg)}
+.back span,.ttl span{display:inline-block;transform:skewX(8deg)}
+.back:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.ttl{padding:8px 22px;background:rgba(45,140,240,.88);color:#fff;font-weight:700;letter-spacing:.06em;box-shadow:0 4px 14px rgba(30,90,160,.2);transform:skewX(-8deg)}
+
+main{max-width:760px;margin:0 auto;padding:14px 16px 48px}
+
+/* パネル(半透明) ← .72 を小さくするともっと透ける */
+.card{background:rgba(255,255,255,.72);border:2px solid rgba(255,255,255,.9);border-left:8px solid var(--blue);border-radius:4px 18px 4px 18px;padding:18px;margin-bottom:14px;box-shadow:0 4px 16px rgba(30,90,160,.18);backdrop-filter:blur(8px)}
+label{display:block;margin:10px 0 4px;font-weight:700;font-size:.9rem}
+select,textarea{width:100%;padding:9px;border:1px solid #bcd8f0;border-radius:8px;background:rgba(255,255,255,.88);color:var(--navy);font:inherit}
+
+/* ボタン */
+button{font:inherit;cursor:pointer;font-weight:700;border-radius:12px;border:2px solid #fff;background:linear-gradient(160deg,#5cb2ff,var(--blue-dk));color:#fff;padding:10px 20px;margin-right:6px;box-shadow:0 0 0 2px var(--blue),0 4px 8px rgba(30,90,160,.3);transition:transform .15s}
+button:hover{transform:translateY(-2px)}
+button.ghost{background:rgba(255,255,255,.8);color:var(--blue-dk)}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+
+/* 問題 */
+.q{font-size:2.2rem;font-weight:700;text-align:center;margin:14px 0;padding:14px 10px;background:rgba(255,255,255,.6);border-top:3px solid var(--blue);border-bottom:3px solid var(--blue);word-break:break-word}
+
+/* 9択 */
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:420px){.opts{grid-template-columns:1fr}}
+.opt{margin:0;padding:14px 6px;text-align:center;color:var(--navy);background:rgba(255,255,255,.88);border:2px solid rgba(255,255,255,.95);border-left:6px solid var(--blue);border-radius:4px 14px 4px 14px;box-shadow:0 2px 6px rgba(30,90,160,.2)}
+.opt:hover{background:#fff}
+.opt.ok{background:var(--okbg);border-color:var(--ok)}
+.opt.ng{background:var(--ngbg);border-color:var(--ng)}
+
+/* 進み具合 */
+.meta{display:flex;justify-content:space-between;color:#35557a;font-weight:700;font-size:.85rem;margin-bottom:6px}
+.bar{height:8px;background:rgba(255,255,255,.75);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),#5cc2ff)}
+
+.big{font-size:2.2rem;font-weight:700;text-align:center;color:var(--blue-dk)}
+.ety{margin-top:14px;padding:12px;border-left:6px solid var(--ng);background:var(--ngbg);border-radius:4px 12px 4px 12px}
+.stat{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0}
+.stat b{font-size:1.5rem;display:block;color:var(--blue-dk)}
+li{margin:4px 0}.hide{display:none}.sub{color:#35557a;font-size:.85rem}
+
+/* ○と×のエフェクト */
+#fx{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:9}
+.mark{position:relative;width:42vmin;height:42vmin;animation:pop .4s ease-out forwards}
+.mark.o{border:3.2vmin solid var(--red);border-radius:50%}
+.mark.x::before,.mark.x::after{content:"";position:absolute;left:50%;top:-4%;width:3.6vmin;height:108%;margin-left:-1.8vmin;background:var(--blue);border-radius:2vmin;transform:rotate(45deg)}
+.mark.x::after{transform:rotate(-45deg)}
+@keyframes pop{0%{transform:scale(.1);opacity:0}35%{transform:scale(1.05);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.mark{animation:fade .4s forwards}@keyframes fade{0%,70%{opacity:1}100%{opacity:0}}}
+
+/* コイン */
+.coinline{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 2px;font-size:2.4rem;font-weight:700}
+.coin{display:inline-block;width:1.1em;height:1.1em;border-radius:50%;position:relative;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffcf33 55%,#d99a00);border:.06em solid #b87800;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.coin::after{content:"";position:absolute;inset:22%;border:.05em solid rgba(150,95,0,.55);border-radius:50%}
+.coinline.gain{color:#c98a00}
+.coinline.gain .coin{animation:spin 1s ease-out}
+.coinline.loss{color:var(--blue-dk);animation:shake .4s}
+@keyframes spin{from{transform:rotateY(0)}to{transform:rotateY(720deg)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.cdetail{text-align:center;color:#35557a;font-size:.9rem;margin-bottom:10px}
+.cfly{position:fixed;left:50%;top:38%;font-size:26px;pointer-events:none;z-index:9;animation:fly 1.3s ease-out forwards}
+@keyframes fly{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1}45%{transform:translate(calc(var(--dx)*.7),var(--up)) scale(1)}100%{transform:translate(var(--dx),var(--dn)) scale(.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.cfly{display:none}.coinline.gain .coin,.coinline.loss{animation:none}}
+/* コイン演出をひかえめに */
+.coinline{font-size:1.5rem}
+.coinline.gain .coin{animation:none}
+.coinline.loss{animation:none}
+.cfly{font-size:13px;animation:fly2 .9s ease-out forwards}
+@keyframes fly2{0%{transform:translate(0,0);opacity:0}20%{opacity:.7}100%{transform:translate(var(--dx),var(--dn));opacity:0}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<header class="head">
+  <a class="back" href="../../home.html"><span>＜ホーム</span></a>
+  <div class="ttl"><span>英単語 9択クイズ</span></div>
+</header>
+
+<main>
+
+<section id="setup" class="card">
+  <b>これまでの成績</b>
+  <div class="stat"><div><b id="stRate">-</b>正答率</div><div><b id="stAns">0</b>回答数</div><div><b id="stRound">0</b>プレイ回数</div></div>
+  <div id="weak"></div>
+  <label for="dir">出題の向き</label>
+  <select id="dir"><option value="e2j">英語 → 日本語</option><option value="j2e">日本語 → 英語</option></select>
+  <label for="num">問題数</label>
+  <select id="num"><option>10</option><option>20</option><option>50</option><option value="9999">全部</option></select>
+  <p class="sub" id="count"></p>
+  <button id="start">スタート</button>
+  <button class="ghost" id="addBtn">単語を追加</button>
+</section>
+
+<section id="adder" class="card hide">
+  <b>単語を追加</b>
+  <p class="sub">1行に「英語,日本語,語源」の形で貼り付けます(語源は省略可)。例: abandon,捨てる,古フランス語で「支配に委ねる」</p>
+  <textarea id="bulk" rows="6"></textarea>
+  <p><button id="doAdd">追加</button><button class="ghost" id="closeAdd">閉じる</button></p>
+</section>
+
+<section id="quiz" class="card hide">
+  <div class="meta"><span id="prog"></span><span id="score"></span></div>
+  <div class="bar"><i id="barf" style="width:0"></i></div>
+  <div class="q" id="qtext"></div>
+  <div class="opts" id="opts"></div>
+  <div class="ety hide" id="ety"></div>
+  <p style="text-align:right"><button id="next" class="hide">次へ</button></p>
+</section>
+
+<section id="result" class="card hide">
+  <div class="big" id="final"></div>
+  <p id="msg" style="text-align:center"></p>
+  <div class="coinline" id="coinline"><span class="coin"></span><span id="coinNum">+0</span></div>
+  <div class="cdetail" id="cdetail"></div>
+  <div id="wrongBox"></div>
+  <button id="again">トップへ</button>
+  <button class="ghost" id="retry">間違えた問題だけやり直す</button>
+</section>
+</main>
+<div id="fx" aria-hidden="true"></div>
+
+<script>
+// ===== 単語データ「英語,日本語,語源」 ここに足せば増やせます =====
+const RAW=`
+proceed,進む,pro-（前へ）＋ラテン語cedere（進む）から「前へ進む」
+ensure,～を確実にする,en-（～にする）＋sure（確かな）から「確かな状態にする」
+interpret,～を解釈する,ラテン語interpretari（説明する・通訳する）に由来する
+cease,～しなくなる,ラテン語cessare（やめる・休止する）に由来する
+ban,（公式に）～を禁止する,古英語bannan（命令する・禁止する）に由来する
+obey,～に従う,ラテン語oboedire（耳を傾ける）に由来し、「言うことを聞く」から「従う」
+eliminate,(不要なもの)を除去する,ラテン語eliminare（敷居の外へ出す）から「外へ取り除く」
+resist,～に抵抗する,re-（反対に）＋ラテン語sistere（立つ）から「立ち向かう」
+accompany,〈人〉に同伴する,ラテン語accompagnare（仲間として同行する）に由来する
+commit,(罪など)を犯す、～をゆだねる、委任する、(本気で)取り組む,ラテン語committere（結びつける・任せる）に由来する
+pursue,～を追求する,ラテン語prosequi（後を追う）に由来する
+demonstrate,(証明などが)～を明らかに示す,ラテン語demonstrare（はっきり示す）から「明らかにする」
+bet,きっと～だと思う,語源には諸説があり、賭けを意味する英語の古い口語表現に由来する
+ruin,～を台無しにする、破壊する,ラテン語ruina（崩壊・倒壊）に由来し、ruere（崩れ落ちる）と関連する
+threaten,～を脅迫する,古英語threatian（脅す）に由来する
+attach,AをBにくっつける,古フランス語attacher（結びつける）に由来する
+reverse,～を反対にする、逆転する,ラテン語revertere（向きを変えて戻る）から「逆にする」
+restrict,～を制限する,ラテン語restringere（きつく縛る）から「範囲を狭める」
+compose,～を組み立てる,com-（共に）＋ラテン語ponere（置く）から「組み合わせて置く」
+lean,よりかかる、もたれる,古英語hlinian（傾く・寄りかかる）に由来する
+substitute,～を代わりに用いる,sub-（下に・代わりに）＋ラテン語statuere（置く）から「代わりに置く」
+trace,～の跡をたどる,ラテン語tractus（引いた跡・線）に由来する
+interrupt,～を妨げる,inter-（間に）＋ラテン語rumpere（壊す）から「途中で断ち切る」
+confront,～に立ち向かう,con-（共に）＋ラテン語frons（額・正面）から「正面から向き合う」
+illustrate,～を（例で）示す,ラテン語illustrare（明るくする・明らかにする）に由来する
+arrest,～を逮捕する,ラテン語arrestare（動きを止める）に由来し、「停止させる」から「逮捕する」
+stimulate,～を刺激する,ラテン語stimulare（刺激する）に由来し、stimulus（刺激・突き棒）と関連する
+assure,（～を）保証する,古フランス語asseurer（確実にする）に由来し、sure（確かな）と同じ語源を持つ
+consult,～に相談する、～を参照する,ラテン語consultare（相談する・意見を求める）に由来する
+depress,～を憂鬱にさせる,de-（下へ）＋ラテン語premere（押す）から「押し下げる」
+crash,激突する,擬音語に由来すると考えられ、衝突時の大きな音を表す
+inspire,～を奮起させる、やる気にさせる,in-（中へ）＋ラテン語spirare（息をする）から「息を吹き込む」
+specialize,Aを専門にする、専攻する,special（特別な）＋-ize（～にする）から「専門化する」
+cultivate,(植物)を栽培する、(感情・能力など)を育む,ラテン語cultivare（耕す）に由来し、colere（耕す・大切にする）と関連する
+fulfill,(約束・夢など)を果たす,古英語fullfyllan（完全に満たす）から「満たして実現する」
+transmit,～を送る、伝える,trans-（向こうへ）＋ラテン語mittere（送る）から「向こうへ送る」
+found,～を創立する、設立する,ラテン語fundare（基礎を築く）に由来し、「土台を作る」から「設立する」
+clap,(手など)をたたく,古英語clappian（音を立ててたたく）に由来する
+burst,破裂する、突然～しだす,古英語berstan（破裂する）に由来する
+bow,おじぎする,古英語bugan（曲げる）に由来し、体を曲げる動作を表す
+dismiss,(考えなど)を無視する、(人)を解雇する、解散する,dis-（離れて）＋ラテン語mittere（送る）から「送り出す」
+breed,～を繁殖させる、繁殖する,古英語bredan（育てる・生み出す）に由来する
+prohibit,〈法・団体が〉～を禁じる,pro-（前もって）＋ラテン語habere（持つ・保つ）から「先回りして妨げる」
+oblige,～に強いる,ラテン語obligare（義務で縛る）から「義務を負わせる」
+qualify,Aに適任である,ラテン語qualis（どのような）に由来し、資格や条件を備える意味へ発展した
+invest,（金）を投資する,ラテン語investire（衣服を着せる・取り囲む）に由来し、資金を何かに注ぎ込む意味へ発展した
+grasp,～を理解する,古英語græpsian（つかむ）に由来し、物をつかむ意味から理解する意味へ広がった
+collapse,崩壊する,ラテン語collabi（共に崩れ落ちる）から「一気に崩れる」
+overlook,～を見落とす、～を見逃す,over（上から）＋look（見る）から「見渡す」。そこから「見落とす」の意味も生じた
+accuse,～を非難する,ラテン語accusare（告発する）に由来する
+frustrate,〈人〉を欲求不満にさせる,ラテン語frustrare（期待を裏切る・無駄にする）に由来する
+deprive,AからBを奪う,ラテン語privare（奪う・取り去る）に由来し、de-（離れて）と結びついた語
+astonish,～を驚嘆させる,古フランス語estoner（雷に打たれたように驚かせる）に由来する
+register,～を登録する,ラテン語regesta（記録されたもの）に由来し、記録簿に書き込む意味から発展した
+correspond,一致する,cor-（共に）＋ラテン語respondere（応答する）から「互いに対応する」
+cast,～を投げる,古ノルド語kasta（投げる）に由来する
+attribute,AはBのおかげだと思う,ラテン語attribuere（割り当てる）から「ある原因や性質を結びつける」
+neglect,～を無視する、怠る,ラテン語neglegere（注意を払わない）に由来する
+starve,飢える,古英語steorfan（死ぬ）に由来し、飢えで死ぬ意味から「飢える」へ変化した
+resolve,(問題など)を解決する,ラテン語resolvere（ほどく・解き放つ）から「問題を解きほぐす」
+impose,AをBに課す、押し付ける,im-（上に）＋ラテン語ponere（置く）から「上に置く」
+convert,～を転換する,con-（完全に）＋ラテン語vertere（向きを変える）から「別のものに変える」
+scare,～をおびえさせる,古ノルド語skirra（おびえさせる）に関連するとされる
+constitute,～を構成する、占める、～である,ラテン語constituere（組み立てる・設立する）に由来する
+appoint,～を任命する,古フランス語apointer（取り決める）に由来し、役割や日時を定める意味を持つ
+imply,～を(暗に)意味する,ラテン語implicare（包み込む）から「言葉の中に意味を含ませる」
+assign,(仕事・物)を割り当てる,ラテン語assignare（印をつけて割り当てる）に由来する
+nod,うなずく,古英語hnodian（頭を上下に動かす）に由来する
+elect,～を選挙で選ぶ,ラテン語eligere（選び出す）に由来し、e-（外へ）＋legere（選ぶ）から成る
+transfer,～を移す,trans-（向こうへ）＋ラテン語ferre（運ぶ）から「向こうへ運ぶ」
+rob,AからBを奪う,ゲルマン系の語に由来し、古フランス語rober（奪う）を経て英語に入った
+capture,～を捕らえる,ラテン語captura（捕獲）に由来し、capere（つかむ）と関連する
+undertake,（仕事など）を引き受ける,under（下に）＋take（取る）から「責任を引き受ける」
+drown,おぼれ死ぬ,古英語druncnian（おぼれる）に由来する
+split,～を割る、分裂する,中英語splitten（裂く）に由来し、ゲルマン系の語と考えられる
+resort,Aに訴える,re-（再び）＋sort（向かう・頼ることに関連する語）から発展したとされる
+descend,下る、降りる,de-（下へ）＋ラテン語scandere（登る）から「下へ進む」
+irritate,～をいらだたせる,ラテン語irritare（刺激する・興奮させる）に由来する
+pronounce,〈単語など〉を発音する,pro-（前へ）＋ラテン語nuntiare（知らせる）から「声に出して知らせる」
+equip,～を装備させる,古フランス語équiper（船に必要なものを備える）に由来する
+cheat,いかさまをする,古フランス語escheat（財産が没収されること）に由来し、後に不正行為の意味へ変化した
+emerge,〈隠れていたものが〉現れる,e-（外へ）＋ラテン語mergere（沈める）から「水中などから浮かび上がる」
+devote,～をささげる,ラテン語devovēre（誓ってささげる）に由来し、de-（強意）＋vovere（誓う）から成る
+heal,〈けがなど〉を治す、治る,古英語hælan（健康にする・治す）に由来する
+urge,～に強く迫る、～を説得する,ラテン語urgere（押す・迫る）に由来する
+envy,～をうらやむ,ラテン語invidia（ねたみ）に由来し、invidere（人をねたんで見る）と関連する
+chase,～を追いかける,古フランス語chacier（追い立てる）に由来する
+prompt,～を促す,ラテン語promptus（すぐに使える・準備された）に由来し、行動をすぐ起こさせる意味へ発展した
+withdraw,～を引っ込める、引きこもる、退く、(預金など)を引き出す,with-（離れて）＋draw（引く）から「引き離す」
+detect,～を探知する、～を発見する,ラテン語detegere（覆いを取り除く）から「隠れたものを明らかにする」
+interfere,Aを邪魔する,inter-（間に）＋ラテン語ferre（運ぶ）に由来し、間に入り込む意味から発展した
+kid,冗談を言う、からかう,もとは「子ヤギ」を表す語で、後に子どもをからかう意味にも使われた
+launch,(ロケットなど)を打ち上げる,古フランス語lanchier（槍を投げる）に由来し、投げ出す意味へ発展した
+endanger,～を危険にさらす,en-（～にする）＋danger（危険）から「危険な状態にする」
+foster,～を促進する、育成する,古英語fostrian（養育する・育てる）に由来する
+diminish,減少する、衰える、～を減らす,ラテン語diminuere（小さくする）に由来し、di-（離れて）＋minuere（減らす）から成る
+spill,～をこぼす,古英語spillan（台無しにする・滅ぼす）に由来し、液体をこぼす意味へ発展した
+infect,〈人〉に感染する,ラテン語inficere（染める・汚す）に由来し、病気をうつす意味へ発展した
+stem,Aから生じる、Aに由来する,古英語stemn（茎・幹）に由来し、物事の根元や発生源を表す意味へ広がった
+tap,～を軽くたたく,中英語tappen（軽くたたく）に由来する擬音的な語
+embrace,受け入れる、含む,古フランス語embracier（腕に抱く）に由来し、em-（中へ）＋brace（腕）と関連する
+proportion,比率,ラテン語proportio（釣り合い・割合）に由来する
+contract,契約,ラテン語contrahere（引き寄せる・取り決める）に由来し、con-（共に）＋trahere（引く）から成る
+chest,胸,ラテン語cista（箱）に由来する語と関連し、体の胸部を表すようになった
+treasure,財宝,古フランス語tresor（宝物）に由来し、ギリシャ語thesauros（宝庫）がもと
+stock,株(式),古英語stocc（幹・丸太）に由来し、蓄えや在庫を表す意味へ発展した
+facility,設備、施設,ラテン語facilitas（容易さ）に由来し、facilis（容易な）と関連する
+sum,金額、合計、要約,ラテン語summa（全体・合計）に由来する
+rank,地位,古フランス語ranc（列・並び）に由来し、並びの中の位置から地位の意味へ発展した
+democracy,民主主義、民主国家,ギリシャ語demos（民衆）＋kratos（支配・力）から「民衆による支配」
+emergency,緊急事態,ラテン語emergere（浮かび上がる）に由来し、emerge＋-encyから「突然生じる事態」
+protest,抗議,ラテン語protestari（公に証言する）に由来し、pro-（公に）＋testari（証言する）から成る
+immigrant,移民,im-（中へ）＋ラテン語migrare（移住する）＋-ant（人）から「入ってくる移住者」
+vehicle,車、乗り物、手段,ラテン語vehiculum（運搬手段）に由来し、vehere（運ぶ）と関連する
+routine,決まりきった仕事、日課,フランス語route（道）に由来し、決まった道筋や手順を表す
+stuff,物,古フランス語estoffe（材料・布地）に由来する
+row,列,古英語rāw（列・並び）に由来する
+profile,プロフィール、人物紹介、横顔,イタリア語profilo（輪郭）に由来し、pro-（前へ）＋filo（線）と関連する
+dawn,夜明け,古英語dagian（日が明ける）に由来する
+welfare,福祉,well（良く）＋fare（過ごす・暮らす）から「良い暮らし」
+perspective,見方,ラテン語perspicere（見通す）から「物事を見通す方法」
+enthusiasm,熱意、情熱,ギリシャ語enthousiasmos（神が宿ること）に由来し、神に取りつかれたような熱意を表した
+faith,信頼,ラテン語fides（信頼・信仰）に由来する
+occupation,職業、占領,ラテン語occupare（占める・取り押さえる）に由来し、場所や時間を占める意味から発展した
+witness,証人、目撃者,古英語witnes（知識・証言）に由来し、見聞きしたことを証言する人を表す
+kingdom,王国,king（王）＋-dom（領域・状態）から「王が治める領域」
+equivalent,同等のもの、相当するもの,ラテン語aequus（等しい）＋valere（価値がある）から「同じ価値を持つ」
+objective,目的、目標、客観的な,ラテン語obiectum（目の前に置かれたもの）に由来し、ob-（前に）＋iacere（投げる）から成る
+pile,積み重ね,ラテン語pila（柱・積み重ね）に由来するとされる
+shelter,避難(所),古英語scield（盾）に関連し、身を守る場所を表すようになった
+trial,試み、裁判,古フランス語trial（試すこと）に由来し、ラテン語trier（試す）と関連する
+honor,名誉,ラテン語honor（名誉・尊敬）に由来する
+territory,領土、なわ張り,ラテン語territorium（領土）に由来し、terra（土地）と関連する
+frame,わく,古英語framian（役立つ・形作る）に由来する
+border,国境地帯,古フランス語bordure（縁・境界）に由来する
+statistics,統計(学),ドイツ語Statistikに由来し、もとは国家の状態を数値で調べる学問を表した
+enterprise,企業、事業,enter（中へ）＋古フランス語prendre（取る）に由来し、「仕事に取りかかること」
+context,文脈、状況,ラテン語contexere（織り合わせる）から「言葉や出来事をつなぎ合わせたもの」
+load,荷物,古英語lad（道・運搬）に関連し、運ぶ荷を表すようになった
+grain,穀物,ラテン語granum（粒）に由来し、小さな粒や穀物を表す
+review,再検討,re-（再び）＋view（見る）から「もう一度見る」
+prejudice,偏見,pre-（前もって）＋ラテン語iudicium（判断）から「事前の判断」
+strain,負担,ラテン語stringere（強く引っ張る）に由来し、引き締める力や負担を表す
+trap,わな、閉じ込められる、わなにかける,古英語træppe（わな）に由来するとされる
+temper,気性,ラテン語temperare（適度に混ぜる・調整する）に由来し、心の状態や気質を表す
+slave,奴隷,中世ラテン語Sclavusに由来し、スラヴ人を指す語が奴隷を意味するようになった
+wound,傷,古英語 wund（傷）に由来する
+divorce,離婚,ラテン語divortium（別れること）に由来し、divertere（別の方向へ向かう）と関連する
+tune,曲,ラテン語tonus（音・調子）に由来し、音の高さや旋律を表す
+height,高さ、最盛期,high（高い）＋-th（性質・状態）から「高い状態」
+faculty,学部、能力,ラテン語facultas（能力・可能性）に由来し、facere（する・作る）と関連する
+span,期間,古英語spann（手を広げた幅）に由来し、手の幅から時間や範囲の広がりへ意味が発展した
+dimension,側面、要素、次元,ラテン語dimetiri（測り分ける）に由来し、di-（分けて）＋metiri（測る）から成る
+version,型、…版、翻訳、説明,ラテン語vertere（向きを変える）に由来し、異なる形にしたものを表す
+parallel,類似(物)、匹敵するもの,ギリシャ語parallelos（互いに並んだ）に由来し、para-（そばに）＋allelon（互いに）から成る
+horizon,地平線,ギリシャ語horizōn（境界を定めるもの）に由来し、見える範囲の境界を表す
+acquaintance,知人,古フランス語acointier（知らせる・知り合いになる）に由来する
+burden,重荷,古英語byrthen（運ぶ荷物）に由来する
+basis,基礎、根拠、方式、やり方,ギリシャ語basis（歩み・土台）に由来し、bainein（歩く）と関連する
+poison,毒,ラテン語potio（飲み物・薬）に由来し、古フランス語を経て毒の意味になった
+constitution,憲法,ラテン語constituere（設立する・組み立てる）に由来し、国家の基本的な仕組みを表す
+administration,経営、行政,ラテン語administrare（管理する・仕える）に由来し、ad-（～へ）＋ministrare（奉仕する）から成る
+charm,魅力,ラテン語carmen（歌・呪文）に由来し、呪文や魔力から人を引きつける魅力へ意味が広がった
+organ,臓器、器官,ギリシャ語organon（道具・器具）に由来し、体の働きを担う部分を表す
+prey,獲物、えじき,ラテン語praeda（戦利品・獲物）に由来する
+venture,冒険的事業,ラテン語adventura（起こるべきこと）に由来し、危険を伴う試みを表すようになった
+mission,使命、任務,ラテン語mittere（送る）に由来し、missio（派遣）から「派遣された人の任務」
+inquiry,調査、質問、問い合わせ,ラテン語inquirere（詳しく調べる）に由来し、in-（中へ）＋quaerere（探す）から成る
+award,賞,古フランス語eswarder（判断する・裁定する）に由来し、判断によって与えるものを表す
+strip,細長い一片,古英語striepan（衣服をはぎ取る）に関連し、細長くはぎ取ったものを表す
+distress,苦しみ、悲嘆、苦難,ラテン語districtus（引き締められた・圧迫された）に由来する
+circulation,循環、流通、発行部数,ラテン語circulus（円）に由来し、circulate（円を描いて動く）から成る
+shade,陰、日陰,古英語sceadu（影・暗がり）に由来する
+stereotype,典型的なイメージ、類型、固定観念,ギリシャ語stereos（固い）＋typos（型）から「固定された型」
+client,依頼人,ラテン語cliens（保護を受ける人）に由来する
+output,生産高,out（外へ）＋put（置く）から「外へ出されたもの」
+lord,神,古英語hlaford（パンを守る人・主人）に由来し、hlaf（パン）＋weard（守る人）から成る
+convention,慣習、しきたり、会議、大会,ラテン語convenire（集まる・一致する）に由来し、con-（共に）＋venire（来る）から成る
+mine,鉱山,古フランス語mine（鉱山）に由来し、地下資源を掘り出す場所を表す
+craft,工芸、技術、巧みに作る,古英語cræft（技能・力）に由来し、熟練した技術を表す
+core,中心、核心,古フランス語coeur（心臓）に関連する語に由来し、中心部分を表す
+stroke,脳卒中、発作、打撃、一撃、なでる,古英語strac（打つこと）に由来し、strican（なでる・打つ）と関連する
+frontier,国境,古フランス語frontiere（前線・境界）に由来し、front（前面）と関連する
+peer,同僚、じっと見る,同僚の意味は古フランス語per（同等の人）、見る意味は別系統の語に由来する
+vessel,血管、船、器,ラテン語vascellum（小さな容器）に由来し、液体を入れる器から血管や船の意味へ広がった
+disability,障害,dis-（否定・反対）＋ability（能力）から「能力が十分でない状態」
+gravity,重力,ラテン語gravitas（重さ・重大さ）に由来し、gravis（重い）と関連する
+ethic,倫理(学),ギリシャ語ethos（習慣・性格）に由来し、人の行動のあり方を表す
+terminal,終点,ラテン語terminus（境界・終わり）に由来し、終わりの地点を表す
+tide,潮流、潮の干満,古英語tid（時・季節）に由来し、定期的に起こる潮の変化を表すようになった
+abuse,虐待,ラテン語abuti（誤って使う・乱用する）に由来し、ab-（離れて）＋uti（使う）から成る
+guilty,有罪の、罪の意識がある,古英語gylt（罪・過ち）＋-y（～の状態）から成る
+vital,きわめて重要な、必要な、活気のある,ラテン語vita（生命）に由来し、生命に関わるものを表す
+fellow,仲間の,古英語feolaga（共同出資者・仲間）に由来し、feoh（財産）＋lagu（取り決め）と関連する
+contemporary,現代の,ラテン語contemporarius（同じ時代の）に由来し、con-（共に）＋tempus（時間）から成る
+annual,年に１度の、１年間の,ラテン語annus（年）＋-al（～の）から「年ごとの」
+accustomed,慣れた,古フランス語acostumer（習慣づける）に由来し、custom（習慣）と関連する
+steady,しっかりした,古英語stede（場所・位置）に関連し、安定した位置にある状態を表す
+dull,退屈させる,古英語dol（鈍い・愚かな）に由来し、感覚が鈍い状態を表す
+keen,熱望して、鋭い,古英語cene（勇敢な・大胆な）に由来し、鋭さや熱意を表すようになった
+loose,ゆるい,古ノルド語lauss（自由な・束縛されていない）に由来する
+delicate,繊細な、微妙で難しい,ラテン語delicatus（ぜいたくな・繊細な）に由来する
+internal,内部の、国内の,ラテン語internus（内側の）に由来し、inter（内側）と関連する
+casual,形式ばらない、気楽な,ラテン語casualis（偶然の）に由来し、casus（出来事・偶然）と関連する
+mature,成熟した,ラテン語maturus（熟した・時期が来た）に由来する
+concrete,具体的な,ラテン語concretus（固まった）に由来し、con-（共に）＋crescere（成長する）から成る
+awful,ひどい,古英語egefull（恐れに満ちた）に由来し、awe（畏怖）＋-ful（満ちた）から成る
+exhausted,疲れ切っている,ラテン語exhaurire（くみ出す・使い尽くす）に由来する
+overall,全面的な、全体的な,over（全体に）＋all（すべて）から「全体にわたる」
+tight,引き締まった、きつい,古ノルド語théttr（密集した・厚い）に由来する
+prime,最も重要な、主要な,ラテン語primus（第一の）に由来し、最も重要なものを表す
+genuine,本物の、真の、心からの,ラテン語genuinus（生まれつきの・本物の）に由来する
+modest,控えめな、謙虚な、わずかな,ラテン語modestus（節度のある）に由来し、modus（尺度・限度）と関連する
+intimate,親密な,ラテン語intimus（最も内側の）に由来し、心の内側まで近い関係を表す
+minimum,最小限の,ラテン語minimus（最も小さい）に由来する
+sophisticated,高度な,ギリシャ語sophistes（知識人・知恵のある人）に由来し、sophia（知恵）と関連する
+latter,後者の,古英語lætra（より遅い・後の）に由来し、lateの比較級に関係する
+bitter,苦い、つらい、腹を立てた,古英語biter（苦い・鋭い）に由来し、味覚から感情のつらさへ意味が広がった
+peculiar,独特の、固有の,ラテン語peculiaris（自分だけの・特有の）に由来する
+passive,受動的な、消極的な,ラテン語passivus（受ける側の）に由来し、pati（耐える・経験する）と関連する
+ethnic,民族的な、民族の,ギリシャ語ethnos（民族・人々）に由来する
+noble,高貴な,ラテン語nobilis（よく知られた・高貴な）に由来する
+vain,むだな,ラテン語vanus（空の・中身のない）に由来する
+innocent,無罪の、罪のない、無邪気な,ラテン語innocens（害を与えない）に由来し、in-（否定）＋nocere（害する）から成る
+underlying,根本的な,under（下に）＋lie（横たわる）＋-ingから「下に存在する」
+alien,外国の、異質な,ラテン語alienus（他人の・よその）に由来し、alius（他の）と関連する
+relevant,関連のある,ラテン語relevare（持ち上げる・軽くする）に由来する語から発展し、関係する意味を持つ
+inclined,Ｖする傾向がある、Ｖしたい気がある,ラテン語inclinare（傾ける）に由来し、in-（中へ）＋clinare（傾く）から成る
+awkward,気まずい,古ノルド語afugr（向きが悪い・逆向きの）に関連するとされる
+brilliant,すばらしい,ラテン語beryllus（宝石のベリル）に由来する語と関連し、輝く意味へ発展した
+desperate,必死の,ラテン語desperare（希望を失う）に由来し、de-（否定）＋sperare（希望を持つ）から成る
+refreshing,さわやかな,re-（再び）＋fresh（新鮮な）から「新鮮さを取り戻させる」
+thrilled,とてもうれしい,古英語thyrlian（穴を開ける）に関連し、強い感情で心が震える意味へ発展した
+inner,内側の,in（中に）に由来する語に比較級の形が加わり、「より内側の」を表す
+consistent,矛盾のない、一致した,ラテン語consistere（共に立つ・成り立つ）に由来し、con-（共に）＋sistere（立つ）から成る
+plain,明白な、わかりやすい,ラテン語planus（平らな・明らかな）に由来する
+vivid,鮮やかな,ラテン語vivere（生きる）に由来し、生き生きとした様子を表す
+miserable,惨めな,ラテン語miser（哀れな・不幸な）＋-ableから「不幸な状態の」
+substantial,相当な、多大な,ラテン語substantia（実体・本質）に由来し、sub-（下に）＋stare（立つ）から成る
+fond,Aが好きだ,古英語fon（愚かな・夢中になった）に由来し、強く好む意味へ変化した
+FALSE,まちがいの,ラテン語falsus（偽りの）に由来し、fallere（欺く）と関連する
+lazy,怠惰な,中英語の口語表現に由来し、語源の詳しい由来ははっきりしていない
+precisely,正確に、まさに、ちょうど,precise（正確な）＋-lyから。preciseはラテン語praecidere（切り取る）に由来する
+meanwhile,その間に,mean（中間の）＋while（時間）から「その時間の中間に」
+altogether,完全に,all（すべて）＋together（一緒に）から「全体として」
+lately,最近,late（遅い・最近の）＋-lyから「最近の時期に」
+barely,かろうじて,bare（むき出しの・わずかな）＋-lyから「ぎりぎりの程度で」
+scarcely,ほとんど～ない,scarce（不足した）＋-lyから「不足するほどわずかに」
+accordingly,それ相応に,accord（一致・調和）＋-inglyから「状況に合わせて」
+deliberately,わざと,deliberate（慎重に考えた）＋-lyから。ラテン語libra（はかり）に関連する
+beneath,～の下で,古英語beneothan（下に）に由来し、be-（～の位置に）＋neothan（下）から成る
+whereas,～だが一方,where（どこに）＋as（～のように）から発展し、対比を表す接続詞になった
+declare,～を宣言する,de-（強意）＋ラテン語clarare（明らかにする）から「はっきり述べる」
+alter,～を変える,ラテン語alter（もう一方の・別の）に由来し、別のものにする意味を持つ
+arise,生じる,a-（～へ）＋rise（上がる）から「上へ現れる」
+transform,変える,trans-（越えて・別の状態へ）＋ラテン語formare（形作る）から「形を変える」
+defeat,～を打ち負かす,古フランス語desfaire（壊す・打ち破る）に由来し、de-（反対）＋faire（する）と関連する
+investigate,～を調査する,ラテン語investigare（足跡を追う）に由来し、in-（中へ）＋vestigium（足跡）から成る
+distinguish,～を見分ける,ラテン語distinguere（区別する）に由来し、dis-（分けて）＋stinguere（印をつける）と関連する
+bury,～を埋める,古英語byrgan（埋葬する）に由来する
+cope,うまく対処する,語源には諸説があり、古フランス語coper（打ち返す）との関連が指摘される
+occur,起こる,ラテン語occurrere（出会う・目の前に現れる）に由来し、ob-（～に向かって）＋currere（走る）から成る
+accomplish,～をやりとげる,古フランス語acomplir（完成させる）に由来し、com-（完全に）＋plere（満たす）と関連する
+hesitate,ためらう,ラテン語haesitare（ためらう・立ち止まる）に由来する
+endure,～に耐える,ラテン語indurare（硬くする）に由来し、in-（中へ）＋durus（硬い）から成る
+conclude,～と結論づける,con-（完全に）＋ラテン語claudere（閉じる）から「議論を閉じる」
+guarantee,～を保証する,古フランス語garantir（保証する）に由来する
+dominate,～を支配する,ラテン語dominus（主人）に由来し、domus（家）と関連する
+confirm,～を裏付ける,con-（強意）＋ラテン語firmare（強くする）から「確かなものにする」
+greet,～にあいさつする,古英語gretan（訪ねる・話しかける）に由来する
+entertain,～を楽しませる,古フランス語entretenir（保つ・維持する）に由来し、心を引きつけて楽しませる意味へ発展した
+defend,～を守る,ラテン語defendere（守る・攻撃を防ぐ）に由来し、de-（離れて）＋fendere（打つ）から成る
+forbid,～を禁じる,古英語forbeodan（禁止する）に由来し、for-（否定・禁止）＋beodan（命じる）から成る
+broadcast,～を放送する,broad（広く）＋cast（投げる）から「広く種をまく」。後に電波を広く送る意味になった
+sacrifice,～を犠牲にする,ラテン語sacrificium（神聖な行為・いけにえ）に由来し、sacer（神聖な）＋facere（する）から成る
+punish,～を罰する,ラテン語punire（罰する）に由来し、poena（罰）と関連する
+glance,ちらりと見る,古フランス語glancier（斜めに滑る）に由来し、視線を一瞬向ける意味へ発展した
+retain,～を保持する,ラテン語retinere（保ち続ける）に由来し、re-（後ろに）＋tenere（持つ）から成る
+calculate,～を計算する,ラテン語calculus（小石）に由来し、小石を使って計算したことから生まれた
+sinking,沈む,sink（沈む）＋-ingから。sinkは古英語sincan（沈む）に由来する
+rescue,～を救助する,古フランス語rescourre（救い出す）に由来し、危険から取り戻す意味を表す
+beg,～と乞う,古英語bedecian（物乞いをする）に由来するとされる
+define,定義する,de-（完全に）＋ラテン語finire（境界を定める）から「意味の範囲を定める」
+deceive,～をだます,ラテン語decipere（だます）に由来し、de-（離れて）＋capere（つかむ）から成る
+convey,～を伝える,ラテン語conviare（道に沿って運ぶ）に由来するとされ、物や情報を運ぶ意味になった
+sustain,～を維持する,ラテン語sustinere（下から支える）に由来し、sub-（下から）＋tenere（持つ）から成る
+purchase,～を購入する,古フランス語porchacier（努力して手に入れる）に由来する
+fade,薄れる,古フランス語fader（色あせる）に由来する
+regulate,～を規制する,ラテン語regula（規則・定規）に由来し、regere（まっすぐ導く）と関連する
+distribute,～を分配する,dis-（別々に）＋ラテン語tribuere（与える）から「分けて与える」
+enhance,～を向上させる,古フランス語enhaucier（高くする）に由来し、「価値や程度を高める」
+chat,おしゃべりする,中英語chateren（鳥がさえずる・おしゃべりする）に由来する擬音的な語
+exceed,～を超える,ex-（外へ）＋ラテン語cedere（進む）から「限界の外へ進む」
+wipe,～をふく,古英語wipian（ぬぐう）に由来する
+cooperate,協力する,co-（共に）＋ラテン語operari（働く）から「共に働く」
+inherit,～を受け継ぐ,ラテン語hereditare（相続する）に由来し、heres（相続人）と関連する
+unite,～を団結させる,ラテン語unus（一つ）に由来し、uni-（一つ）＋-iteから「一つにする」
+leap,跳ぶ,古英語hleapan（跳ぶ）に由来する
+exaggerate,～を誇張する,ラテン語exaggerare（積み上げる・大きくする）に由来し、ex-（強意）＋aggerare（積み重ねる）から成る
+conquer,～を征服する,ラテン語conquirere（集める・獲得する）に由来し、con-（完全に）＋quaerere（求める）から成る
+melt,溶ける,古英語meltan（溶ける）に由来する
+invade,～に侵入する,in-（中へ）＋ラテン語vadere（進む）から「中へ進み入る」
+modify,～を修正する,ラテン語modificare（尺度を調整する）に由来し、modus（尺度）＋facere（作る）から成る
+scatter,～をばらまく,古英語scaterian（散らす）に由来するとされる
+undergo,～を経験する,under（下で・受けて）＋go（進む）から「何かを受けながら進む」
+evaluate,～を評価する,ラテン語valere（価値がある）に由来し、e-（外へ）＋value（価値）と関連する
+bend,身をかがめる,古英語bendan（曲げる）に由来する
+derive,由来する,de-（離れて）＋ラテン語rivus（川）から「川の流れを分ける」。意味が「由来する」へ発展した
+screaming,悲鳴をあげる,scream（叫ぶ）＋-ingから。screamは古ノルド語skra（鋭い音）に関連するとされる
+gaze,見つめる,古ノルド語gasa（じっと見る）に関連するとされる
+pray,祈る,ラテン語precari（願う・祈る）に由来する
+polish,～を磨く,ラテン語polire（磨く・光沢を出す）に由来する
+classify,分類する,ラテン語classis（階級・区分）＋-fy（～にする）から「種類ごとに分ける」
+assert,～と主張する,ラテン語asserere（強く述べる・支持する）に由来する
+grab,～をつかむ,中低地ドイツ語grappen（つかむ）に関連するとされる
+fold,～を折りたたむ,古英語fealdan（折り重ねる）に由来する
+sweep,～を掃く,古英語swapan（掃く・振り払う）に由来する
+whisper,ささやく,古英語hwisprian（小声で話す）に由来する擬音的な語
+imitate,～をまねる,ラテン語imitari（まねる）に由来する
+stare,じっと見る,古英語starian（じっと見る）に由来する
+emphasize,～を強調する,ギリシャ語emphainein（示す・目立たせる）に由来し、en-（中へ）＋phainein（現す）から成る
+rid,～を取り除く,古ノルド語ryðja（片付ける・取り除く）に由来する
+pour,～を注ぐ,古フランス語purer（注ぐ）に由来する
+vanish,消える,ラテン語evanescere（消えてなくなる）に由来し、e-（外へ）＋vanescere（消える）から成る
+restore,～を修復する,re-（再び）＋ラテン語staurare（建て直す）に由来し、元の状態に戻す意味を表す
+deserve,当然だ,古フランス語deservir（十分に仕える・値する）に由来し、de-（強意）＋servir（仕える）と関連する
+laboratory,研究所,ラテン語labor（労働・作業）＋-atory（場所）から「作業をする場所」
+conference,会議,ラテン語conferre（持ち寄る・相談する）に由来し、con-（共に）＋ferre（運ぶ）から成る
+continent,大陸,ラテン語continere（一緒に保つ）に由来し、広くつながった陸地を表す
+insurance,保険,ラテン語securus（安全な）に由来するsecureと関連し、危険に備える仕組みを表す
+crew,乗組員たち,古フランス語creue（増加・補充）に由来し、船の乗組員を表すようになった
+poverty,貧乏,ラテン語paupertas（貧困）に由来し、pauper（貧しい人）と関連する
+shortage,不足,short（不足した）＋-age（状態）から「足りない状態」
+affair,情勢,古フランス語afaire（仕事・出来事）に由来し、faire（する）と関連する
+exception,例外,ラテン語excipere（取り出す・除外する）に由来し、ex-（外へ）＋capere（取る）から成る
+wage,賃金,古フランス語wage（保証・報酬）に由来する
+wisdom,知恵,古英語wisdom（知恵）に由来し、wise（賢い）＋-dom（状態）から成る
+tax,税金,ラテン語taxare（評価する・課税する）に由来する
+evolution,進化,ラテン語evolvere（展開する・巻物を広げる）に由来し、e-（外へ）＋volvere（巻く）から成る
+barrier,壁,古フランス語barriere（柵・障壁）に由来する
+category,範ちゅう,ギリシャ語kategoria（分類・述語）に由来し、物事を種類ごとに分ける意味へ発展した
+unit,単位,ラテン語unus（一つ）に由来し、unitas（一体・単一）と関連する
+reputation,評判,ラテン語reputare（考え直す・評価する）に由来し、re-（再び）＋putare（考える）から成る
+virtue,美徳,ラテン語virtus（勇気・優れた性質）に由来し、vir（男性・人）と関連する
+courage,勇気,古フランス語corage（心・精神）に由来し、ラテン語cor（心臓）と関連する
+sympathy,同情,ギリシャ語syn（共に）＋pathos（感情・苦しみ）から「他人と感情を共有すること」
+union,組合,ラテン語unio（一つになること）に由来し、unus（一つ）と関連する
+civilization,文明,ラテン語civilis（市民の）に由来し、civis（市民）＋-izationから成る
+volume,冊,ラテン語volumen（巻物）に由来し、volvere（巻く）と関連する
+blossom,花,古英語blostm（花・開花）に由来する
+era,時代,ラテン語aera（年代の基準・計算の起点）に由来するとされる
+dispute,紛争,ラテン語disputare（議論する）に由来し、dis-（別々に）＋putare（考える）から成る
+tourism,観光,tour（旅行・巡回）＋-ism（活動・主義）から「旅行する活動」
+mankind,人類,man（人）＋kind（種類）から「人という種類」
+murder,殺人,古英語morðor（殺人・殺害）に由来する
+landscape,風景,オランダ語landschap（土地・景観）に由来し、land（土地）＋-scape（景色・形）から成る
+destination,目的地,ラテン語destinare（定める）に由来し、de-（強意）＋stare（立つ）と関連する
+tale,話,古英語talu（話・数えること）に由来し、tell（話す）と同じ語源を持つ
+reform,改革,re-（再び）＋ラテン語formare（形作る）から「形を作り直す」
+muscle,筋肉,ラテン語musculus（小さなネズミ）に由来し、筋肉の形や動きがネズミに似ていることにちなむ
+prospect,見通し,ラテン語prospicere（前方を見る）に由来し、pro-（前へ）＋specere（見る）から成る
+corporation,企業,ラテン語corpus（体）に由来し、corporare（団体を形成する）＋-tionから成る
+colony,植民地,ラテン語colonia（入植地）に由来し、colere（耕す・住む）と関連する
+quarrel,口論,古フランス語querele（不満・争い）に由来し、ラテン語querela（苦情）と関連する
+profession,職業,ラテン語profiteri（公に宣言する）に由来し、pro-（公に）＋fateri（認める）から成る
+aspect,側面,ラテン語aspectus（見ること・眺め）に由来し、ad-（～へ）＋specere（見る）から成る
+pause,休止,ギリシャ語pausis（停止）に由来し、pauein（止める）と関連する
+conflict,対立,ラテン語confligere（ぶつかり合う）に由来し、con-（共に）＋fligere（打つ）から成る
+privilege,特権,ラテン語privilegium（特別な法律）に由来し、privus（個人の）＋lex（法律）から成る
+prosperity,繁栄,ラテン語prosperitas（幸運・成功）に由来し、prosperus（幸運な）と関連する
+genius,天才,ラテン語genius（守護霊・生まれ持った才能）に由来し、生まれつきの能力を表すようになった
+seed,種,古英語sæd（種・まかれたもの）に由来する
+symptom,症状,ギリシャ語symptoma（出来事・兆候）に由来し、syn-（共に）＋piptein（落ちる）から成る
+merit,長所,ラテン語meritum（功績・報酬）に由来し、mereri（値する）と関連する
+layer,層,lay（置く）＋-erから「置かれたもの・重なったもの」
+clue,手がかり,古英語clew（糸玉）に由来し、迷宮で道をたどるための糸玉の伝説から「手がかり」の意味が生まれた
+circumstances,状況,ラテン語circumstantia（周囲に立っているもの）に由来し、circum（周囲）＋stare（立つ）から成る
+district,地区,ラテン語districtus（引き締められた・区切られた区域）に由来する
+prison,刑務所,ラテン語prehensio（捕らえること）に由来し、prehendere（つかむ）と関連する
+companion,仲間,ラテン語companio（パンを共に食べる人）に由来し、com-（共に）＋panis（パン）から成る
+executive,重役,ラテン語exsequi（実行する）に由来し、ex-（最後まで）＋sequi（続く）から成る
+Justice,正義,ラテン語iustitia（正しさ・公正）に由来し、iustus（正しい）と関連する
+procedure,手続き,ラテン語procedere（前へ進む）に由来し、pro-（前へ）＋cedere（進む）から成る
+ray,光線,ラテン語radius（光線・車輪のスポーク）に由来する
+heaven,天国,古英語heofon（空・天）に由来する
+luxury,贅沢,ラテン語luxuria（過剰・ぜいたく）に由来する
+oxygen,酸素,ギリシャ語oxys（酸っぱい・鋭い）＋genes（生み出す）から「酸を生み出すもの」と名付けられた
+fund,資金,ラテン語fundus（底・土地・財産）に由来し、資金の蓄えを表すようになった
+theme,主題、テーマ,ギリシャ語thema（置かれたもの・題目）に由来し、tithenai（置く）と関連する
+boundary,境界,bound（境界を定める）＋-ary（場所・関係）から「境界となるもの」
+ambition,熱望,ラテン語ambitio（歩き回ること・選挙運動）に由来し、ambire（周囲を回る）から成る
+forecast,予報,fore（前もって）＋cast（投げる・予測する）から「先のことを予測する」
+psychology,心理学,ギリシャ語psyche（心・魂）＋logos（学問）から「心の学問」
+labor,労働,ラテン語labor（仕事・苦労）に由来する
+committee,委員会,ラテン語committere（任せる）に由来し、仕事を任された人々の集まりを表す
+physician,医者,ギリシャ語physikos（自然に関する）に由来し、もとは自然を研究する人を指した
+philosophy,哲学,ギリシャ語philo（愛する）＋sophia（知恵）から「知を愛すること」
+affection,愛情,ラテン語afficere（影響を与える・心を動かす）に由来し、ad-（～へ）＋facere（する）から成る
+candidate,候補,ラテン語candidatus（白い服を着た人）に由来し、古代ローマで候補者が白い服を着たことにちなむ
+bomb,爆弾,ギリシャ語bombos（低く響く音）に由来し、爆発音を表す擬音語がもと
+priority,優先,ラテン語prior（より前の）＋-ity（状態）から「先であること」
+obstacle,障害,ラテン語obstare（前に立ちはだかる）に由来し、ob-（前に）＋stare（立つ）から成る
+appetite,食欲,ラテン語appetitus（欲求）に由来し、appetere（求める）から成る
+tension,緊張,ラテン語tendere（伸ばす・引っ張る）に由来し、引っ張られた状態を表す
+tribe,部族,ラテン語tribus（部族・区分）に由来する
+budget,予算,古フランス語bougette（小さな袋）に由来し、金銭を入れる袋から予算の意味へ発展した
+campaign,運動、キャンペーン,フランス語campagne（平原・野外）に由来し、軍隊が野外で行動することから活動全般へ広がった
+sorrow,悲しみ,古英語sorg（悲しみ・心配）に由来する
+satellite,衛星,ラテン語satelles（付き添い・護衛）に由来し、惑星の周りを付き従う天体を表す
+insight,洞察,in（中へ）＋sight（見ること）から「物事の内側を見ること」
+cough,せき,古英語cohhian（せきをする）に由来する擬音的な語
+fate,運命,ラテン語fatum（神託・運命）に由来し、fari（語る）と関連する
+scheme,計画,ギリシャ語schema（形・計画）に由来し、物事の形や構想を表す
+insult,侮辱,ラテン語insultare（飛びかかる・踏みつける）に由来し、in-（上に）＋saltare（跳ぶ）から成る
+inhabitant,住民,ラテン語inhabitare（住む）に由来し、in-（中に）＋habitare（住む）から成る
+fossil,化石,ラテン語fossilis（掘り出されたもの）に由来し、fodere（掘る）と関連する
+motive,動機,ラテン語motivus（動かすもの）に由来し、movere（動かす）と関連する
+instinct,本能,ラテン語instinctus（刺激・衝動）に由来し、instinguere（突き動かす）と関連する
+legend,伝説,ラテン語legenda（読まれるべきもの）に由来し、legere（読む）と関連する
+empire,帝国,ラテン語imperium（命令権・支配権）に由来し、imperare（命令する）と関連する
+suburb,郊外,ラテン語suburbium（都市の外側）に由来し、sub-（近く・下に）＋urbs（都市）から成る
+architecture,建築,ギリシャ語arkhi（主要な）＋tekton（建築家・職人）から「建築を主導する技術」
+passion,情熱,ラテン語passio（苦しみ・感情）に由来し、patior（経験する・耐える）と関連する
+cancer,ガン,ラテン語cancer（カニ）に由来し、腫瘍の形がカニに似ていると考えられたことにちなむ
+logic,論理,ギリシャ語logos（言葉・理性・論理）に由来する
+dozen,ダース,古フランス語dozaine（12個のまとまり）に由来し、douze（12）と関連する
+harvest,収穫,古英語hærfest（秋・収穫期）に由来する
+ingredient,材料,ラテン語ingredi（中へ入る）に由来し、in-（中へ）＋gradi（歩む）から成る
+hypothesis,仮説,ギリシャ語hypo（下に）＋thesis（置くこと）から「基礎として置く考え」
+voyage,航海,古フランス語voiage（旅）に由来し、ラテン語via（道）と関連する
+editor,編集者,ラテン語edere（出版する・世に出す）に由来し、e-（外へ）＋dare（与える）から成る
+option,選択の自由,ラテン語optio（選択・自由な選び）に由来し、optare（望む）と関連する
+hemisphere,半球,ギリシャ語hemi（半分）＋sphaira（球）から「半分の球」
+mechanism,仕組み,ギリシャ語mechane（機械・装置）に由来し、機械の構造や働きを表す
+anthropologist,人類学者,ギリシャ語anthropos（人間）＋logos（学問）＋-ist（人）から成る
+tragedy,悲劇,ギリシャ語tragōidiaに由来し、tragos（ヤギ）＋ōidē（歌）から成るとされる
+antibiotic,抗生物質,anti-（反対・対抗）＋ギリシャ語bios（生命）から「生命に対抗するもの」
+fare,運賃,古英語fær（旅・移動）に由来し、旅にかかる料金を表すようになった
+debt,借金,ラテン語debitum（借りているもの）に由来し、debere（借りている）と関連する
+curriculum,教育課程,ラテン語curriculum（走ること・競走路）に由来し、currere（走る）と関連する
+component,構成要素,ラテン語componere（組み合わせる）に由来し、com-（共に）＋ponere（置く）から成る
+wheat,小麦,古英語hwǣteに由来し、白さや明るさを表す語と関連する可能性がある
+usage,語法,use（使う）＋-age（行為・状態）から「使い方」
+castle,城,ラテン語castellum（小さな砦）に由来し、castrum（砦）と関連する
+famine,飢饉,ラテン語fames（飢え）に由来する
+extinction,絶滅,ラテン語exstinguere（消す・消滅させる）に由来し、ex-（外へ）＋stinguere（消す）から成る
+purse,財布,古英語purs（財布）に由来し、ラテン語bursa（袋・革袋）と関連する
+folk,民族,古英語folc（人々・民衆）に由来する
+explosion,爆発,ラテン語explodere（追い出す・大きな音を立てる）に由来し、ex-（外へ）＋plaudere（拍手する）から成る
+portion,部分,ラテン語portio（分け前・一部分）に由来し、分け与えられた量を表す
+organism,生物,organ（器官）＋-ismから。ギリシャ語organon（道具・器官）に由来する
+merchant,商人,ラテン語mercari（商売をする）に由来し、merx（商品）と関連する
+myth,神話,ギリシャ語mythos（物語・語り）に由来する
+incident,出来事,ラテン語incidere（起こる・降りかかる）に由来し、in-（上に）＋cadere（落ちる）から成る
+wildlife,野生生物,wild（野生の）＋life（生命）から「自然の中で生きる生物」
+congress,議会,ラテン語congressus（集まり・会合）に由来し、con-（共に）＋gradi（歩く）から成る
+bay,湾,古フランス語baie（湾）に由来する
+penalty,刑,ラテン語poena（罰）に由来し、penal（刑罰の）＋-tyから成る
+heritage,遺産,古フランス語heritage（相続財産）に由来し、heres（相続人）と関連する
+diversity,多様性,ラテン語diversus（異なる）＋-ity（状態）から「異なっている状態」
+thumb,親指,古英語thuma（親指）に由来し、ゲルマン系の古い語にさかのぼる
+geography,地理,ギリシャ語geo（地球）＋graphia（記述）から「地球を記述する学問」
+factor,要因,ラテン語facere（作る・行う）に由来するfactor（作る人・行うもの）がもと
+discrimination,差別,ラテン語discriminare（区別する）に由来し、dis-（分ける）＋cernere（見分ける）から成る
+virus,ウイルス,ラテン語virus（毒・有害な液体）に由来する
+statue,像,ラテン語statuere（立てる・設置する）に由来し、立てられた像を表す
+priest,神父,ギリシャ語presbyteros（年長者）に由来し、古英語preostを経て現在の形になった
+pioneer,先駆者,フランス語pionnier（歩兵・開拓者）に由来し、先頭で道を切り開く人を表す
+trait,特徴,ラテン語tractus（引いた線・特徴）に由来し、引かれた線から性質や特徴の意味へ発展した
+bond,きずな,古ノルド語band（縛るもの）に由来し、bind（縛る）と同じ語源を持つ
+grocery,食料品,古フランス語grosserie（卸売り）に由来し、gros（大きい・大量の）と関連する
+secretary,秘書,ラテン語secretarius（秘密を扱う人）に由来し、secret（秘密）＋-ary（人）から成る
+dialect,方言,ギリシャ語dialektos（会話・話し方）に由来し、dia-（互いに）＋legein（話す）と関連する
+astronomy,天文学,ギリシャ語astron（星）＋nomos（法則）から「星の法則を研究する学問」
+youngster,子供,young（若い）＋-ster（人）から「若い人」
+substance,物質,ラテン語substantia（実体・本質）に由来し、sub-（下に）＋stare（立つ）から成る
+finding,発見,find（見つける）＋-ingから。findは古英語findan（見つける）に由来する
+strategy,戦略,ギリシャ語strategia（将軍の職務・軍の指揮）に由来し、stratos（軍隊）＋agein（導く）と関連する
+lung,肺,古英語lungen（肺）に由来する。ゲルマン系の古い語と考えられる
+opponent,敵,ラテン語opponere（向かい合わせに置く）に由来し、op-（反対に）＋ponere（置く）から成る
+ritual,儀式,ラテン語ritualis（儀式に関する）に由来し、ritus（儀式・慣習）と関連する
+outcome,結果,out（外へ）＋come（来る）から「最終的に出てきたもの」
+conservation,環境保護,ラテン語conservare（保つ・保存する）に由来し、con-（共に）＋servare（守る）から成る
+mammal,哺乳類,ラテン語mamma（乳房）に由来し、乳で子を育てる動物を表す
+telescope,望遠鏡,ギリシャ語tele（遠く）＋skopein（見る）から「遠くを見る道具」
+refugee,難民,フランス語réfugié（避難した人）に由来し、refuge（避難所）と関連する
+code,規則,ラテン語codex（木の板・書物）に由来し、記録された法や規則を表すようになった
+flavor,風味,古フランス語flavour（香り・味）に由来し、ラテン語flavus（黄色）との関連も指摘される
+particle,粒子,ラテン語particula（小さな部分）に由来し、pars（部分）＋-icle（小さいもの）から成る
+nursing,看護,nurse（世話をする）＋-ingから。nurseはラテン語nutrire（養う）に由来する
+suicide,自殺,ラテン語sui（自分自身）＋-cide（殺すこと）から成る語
+habitat,生息地,ラテン語habitare（住む）に由来し、生物が住む場所を表す
+bullying,いじめ,bull（乱暴な人・いじめる人）に由来するbully＋-ingから。bullyの語源には諸説ある
+dinosaur,恐竜,ギリシャ語deinos（恐ろしい）＋sauros（トカゲ）から「恐ろしいトカゲ」
+council,議会,ラテン語concilium（会議・集会）に由来し、con-（共に）＋calare（呼び集める）と関連する
+gender,性別,ラテン語genus（種類・生まれ）に由来し、物事の分類や性別を表すようになった
+surgery,手術,ギリシャ語cheirourgia（手を使う仕事）に由来し、cheir（手）＋ergon（仕事）から成る
+innovation,革新,ラテン語innovare（新しくする）に由来し、in-（中へ）＋novus（新しい）から成る
+protein,タンパク質,ギリシャ語protos（第一の・最も重要な）に由来し、生命に重要な物質として名付けられた
+nutrition,栄養,ラテン語nutrire（養う）に由来し、nutritio（養育・栄養）から成る
+disaster,災害,イタリア語disastroに由来し、dis-（悪い）＋astro（星）から「星の悪影響」という考えに基づく
+emission,排出,ラテン語emittere（外へ送り出す）に由来し、e-（外へ）＋mittere（送る）から成る
+ape,類人猿,古英語apa（類人猿）に由来する
+molecule,分子,ラテン語molecula（小さな塊）に由来し、moles（大きな塊）＋-cula（小さいもの）から成る
+sweat,汗,古英語swat（汗）に由来する
+transplant,移植,trans-（別の場所へ）＋plant（植える）から「別の場所に植え替える」
+species,種,ラテン語species（種類・姿）に由来し、specere（見る）と関連する
+tip,先,中英語tip（先端）に由来するとされるが、詳しい語源ははっきりしていない
+cattle,牛,古フランス語catel（財産・家畜）に由来し、ラテン語capitalis（財産に関する）と関連する
+density,密度,ラテン語densus（密集した）＋-ity（状態）から「密集している程度」
+concept,概念,ラテン語concipere（心に取り込む・考える）に由来し、con-（共に）＋capere（取る）から成る
+pale,青白い,古英語palu（青白い）に由来するとされる
+precious,貴重な,ラテン語pretiosus（価値の高い）に由来し、pretium（価格・価値）と関連する
+loyal,忠実な,古フランス語loial（法律に従う・忠実な）に由来し、ラテン語legalis（法律の）と関連する
+isolated,孤立している,ラテン語insula（島）に由来するisolate＋-edから「島のように離れた」
+generous,気前のよい,ラテン語generosus（高貴な・気前のよい）に由来し、genus（生まれ・家柄）と関連する
+tropical,熱帯,ギリシャ語tropikos（回転・転換に関する）に由来し、太陽の回帰線に関連する
+reluctant,したがらない,ラテン語reluctari（抵抗する）に由来し、re-（反対に）＋luctari（戦う）から成る
+vague,漠然とした,ラテン語vagus（さまよう・定まらない）に由来する
+vast,広大な,ラテン語vastus（広大な・荒れ果てた）に由来する
+numerous,たくさんの,ラテン語numerus（数）＋-ous（多い）から「数の多い」
+rural,田舎の,ラテン語rus（田舎・農村）に由来する
+widespread,広まっている,wide（広く）＋spread（広がる）から「広い範囲に広がった」
+complicated,複雑な,ラテン語complicare（折り重ねる）に由来し、com-（共に）＋plicare（折る）から成る
+visible,目に見える,ラテン語visibilis（見ることができる）に由来し、videre（見る）と関連する
+raw,生の,古英語hreaw（生の・未加工の）に由来する
+remote,へんぴな,ラテン語removere（遠ざける）に由来し、re-（後ろへ）＋movere（動かす）から成る
+urgent,緊急の,ラテン語urgere（押し迫る）に由来し、急を要する状態を表す
+silly,ばかな,古英語sælig（幸せな・祝福された）に由来し、後に無邪気、愚かなという意味へ変化した
+striking,いちじるしい,strike（打つ）＋-ingから「強く打つように印象を与える」
+adequate,十分な,ラテン語adaequare（等しくする・釣り合わせる）に由来し、ad-（～へ）＋aequare（等しくする）から成る
+extraordinary,並外れた,extra（外の）＋ordinary（普通の）から「普通の範囲を超えた」
+odd,おかしな,古ノルド語oddi（三角形の先端・余り）に由来し、余分なものや普通でないものを表すようになった
+abstract,抽象的な,ラテン語abstrahere（引き離す）に由来し、ab-（離れて）＋trahere（引く）から成る
+mutual,相互の,ラテン語mutuus（互いの・交換された）に由来する
+excessive,過度の,ラテン語excedere（限度を超える）に由来し、ex-（外へ）＋cedere（進む）から成る
+ashamed,恥ずかしい,古英語āscamian（恥じる）に由来し、shame（恥）と関連する
+tremendous,とてつもない,ラテン語tremendus（震えるほど恐ろしい）に由来し、tremere（震える）と関連する
+inevitable,避けられない,in-（否定）＋ラテン語evitare（避ける）＋-ableから「避けることができない」
+pure,純,ラテン語purus（清潔な・混じりけのない）に由来する
+stable,安定した,ラテン語stabilis（しっかり立っている）に由来し、stare（立つ）と関連する
+indifferent,無関心だ,in-（否定）＋different（異なる）から「違いを気にしない」
+aggressive,攻撃的な,ラテン語aggredi（攻めかかる）に由来し、ad-（～へ）＋gradi（進む）から成る
+ultimate,究極の,ラテン語ultimus（最も遠い・最後の）に由来する
+shy,内気な,古英語sceoh（用心深い・臆病な）に由来する
+solar,太陽,ラテン語sol（太陽）＋-ar（～の）から「太陽の」
+profound,深い,ラテン語profundus（深い）に由来し、pro-（前へ）＋fundus（底）と関連する
+subtle,微妙な,ラテン語subtilis（細かく織られた）に由来し、sub-（下に）＋tela（織物）と関連する
+conservative,保守,ラテン語conservare（保存する・保つ）に由来し、con-（共に）＋servare（守る）から成る
+brave,勇敢な,古フランス語brave（勇敢な・立派な）に由来する
+intense,強烈な,ラテン語intendere（強く向ける・張る）に由来し、in-（強意）＋tendere（伸ばす）から成る
+alcoholic,アルコールの,alcohol（アルコール）＋-ic（～の）から。alcoholはアラビア語al-kuhlに由来する
+manual,手を使う,ラテン語manus（手）＋-al（～の）から「手に関する」
+cruel,残酷な,ラテン語crudelis（残酷な）に由来し、crudus（生の・荒々しい）と関連する
+rational,理性的な,ラテン語ratio（理性・計算）＋-al（～の）から「理性に基づく」
+initial,最初の,ラテン語initium（始まり）に由来し、initiare（始める）と関連する
+immune,免疫,ラテン語immunis（義務や負担を免れた）に由来し、in-（否定）＋munus（義務）から成る
+linguistic,言語の,ラテン語lingua（舌・言語）＋-istic（～に関する）から成る
+crucial,重大な,ラテン語crux（十字架・分岐点）に由来し、重要な決定点を表すようになった
+verbal,言葉による,ラテン語verbum（言葉）＋-al（～の）から「言葉に関する」
+optimistic,楽観的な,ラテン語optimus（最良の）＋-isticから「最もよい方向に考える」
+flexible,柔軟な,ラテン語flectere（曲げる）に由来し、flex（曲げる）＋-ible（～できる）から成る
+grateful,感謝している,古英語græt（喜ばしい）に由来する語と関連し、現在は感謝の気持ちを表す
+lively,生き生きとした,life（生命）に由来するlive＋-lyから「生命力のある」
+overwhelming,圧倒的な,over（上から）＋whelm（覆い尽くす）＋-ingから「すっかり覆い尽くす」
+abundant,豊富な,ラテン語abundare（あふれる）に由来し、ab-（強意）＋unda（波）と関連する
+selfish,利己的な,self（自分）＋-ish（～の性質）から「自分中心の」
+ugly,みにくい,古ノルド語uggligr（恐ろしい・不快な）に由来する
+racial,人種の,race（人種）＋-ial（～に関する）から。raceの語源には諸説ある
+prominent,有名な,ラテン語prominere（前に突き出る）に由来し、pro-（前へ）＋minere（突き出る）から成る
+controversial,物議を呼ぶ,ラテン語controversia（論争）に由来し、contra-（反対に）＋vertere（向きを変える）から成る
+federal,連邦の,ラテン語foedus（条約・同盟）に由来し、foederare（同盟を結ぶ）と関連する
+ridiculous,ばかげた,ラテン語ridiculus（おかしい・笑いを誘う）に由来し、ridere（笑う）と関連する
+imaginary,架空の,ラテン語imaginarius（想像上の）に由来し、imago（像・イメージ）と関連する
+harsh,厳しい,中英語のharsk（荒い・粗い）に由来するとされる
+random,無作為な,中英語のrandon（勢い・速さ）に由来し、予測できない動きを表すようになった
+adolescent,思春期の,ラテン語adolescere（成長する）に由来し、ad-（～へ）＋olescere（成長する）から成る
+up-to-date,最新の,up（最新の状態に）＋to（～まで）＋date（日付）から「現在の日付まで進んだ」
+liberal,自由主義の,ラテン語liberalis（自由な・自由人にふさわしい）に由来し、liber（自由な人）と関連する
+prior,前の,ラテン語prior（より前の）に由来する
+moderate,適度な,ラテン語moderatus（節度のある）に由来し、modus（尺度・限度）と関連する
+fluent,流ちょうな,ラテン語fluere（流れる）に由来し、言葉が滑らかに流れる様子を表す
+elaborate,手の込んだ,ラテン語elaborare（念入りに作り上げる）に由来し、e-（強意）＋laborare（働く）から成る
+incredible,信じられない,in-（否定）＋ラテン語credere（信じる）＋-ibleから「信じることができない」
+radical,根本的な,ラテン語radix（根）＋-al（～の）から「根に関する」
+acid,酸性の,ラテン語acidus（酸っぱい）に由来し、acere（酸っぱくなる）と関連する
+deaf,耳が不自由な,古英語deaf（耳が聞こえない）に由来する
+medieval,中世の,ラテン語medium（中間）＋aevum（時代）から「中間の時代」
+ecological,生態,ギリシャ語oikos（家・住まい）＋logos（学問）に由来するecology＋-icalから成る
+slight,少しの,古ノルド語sléttr（平らな・滑らかな）に関連するとされ、わずかな程度を表すようになった
+ignorant,無知な,ラテン語ignorare（知らない）に由来し、in-（否定）＋gnoscere（知る）から成る
+cognitive,認知,ラテン語cognoscere（知る・認識する）に由来し、co-（共に）＋gnoscere（知る）から成る
+absolutely,絶対に,absolute（絶対的な）＋-lyから。absoluteはラテン語absolvere（解き放つ・完成させる）に由来する
+virtually,ほとんど,virtual（事実上の）＋-lyから。virtualはラテン語virtus（力・能力）に由来する
+somewhat,多少,some（いくらかの）＋what（もの・程度）から「ある程度」
+merely,単に,mere（単なる）＋-lyから。mereはラテン語merus（混じりけのない・ただそれだけの）に由来する
+literally,文字通り,literal（文字通りの）＋-lyから。literalはラテン語littera（文字）に由来する
+seemingly,一見,seeming（見かけ上の）＋-lyから。seemは古ノルド語sœma（ふさわしく見える）に関連する
+regardless,関係なく,regard（注意・関心）＋-less（～がない）から「関心を払わずに」
+thoroughly,徹底的に,thorough（完全な）＋-lyから。thoroughは古英語thurh（通り抜けて）に由来する
+`;
+
+const KEY="eitango2_stats_v1",XKEY="eitango2_extra_v1",CKEY="coins_v1";
+// 日ごとの記録(英単語と古文単語の合計)
+// ===== ミッション用の記録: 1回答ごとに、日付・教科ごとの回答数と正解数を残す =====
+// コインを一度だけ0に戻す(戻したあとは印が付き、二度とは戻りません)
+try{if(!localStorage.getItem("coins_reset_v2")){localStorage.setItem("coins_v1","0");localStorage.setItem("coins_reset_v2","1")}}catch(e){}
+function coinLog(d){try{if(!d)return;const k="coin_log_v1",l=JSON.parse(localStorage.getItem(k)||"{}"),t=new Date(Date.now()+10800000),y=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");l[y]=(l[y]||0)+d;const ks=Object.keys(l).sort();while(ks.length>70)delete l[ks.shift()];localStorage.setItem(k,JSON.stringify(l))}catch(e){}}
+function missionLog(id,ok){
+  try{
+    const p=n=>String(n).padStart(2,"0"),dk=d=>d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
+    const L=JSON.parse(localStorage.getItem("mission_log_v1"))||{},t=dk(new Date(Date.now()+10800000));
+    const r=L[t]||(L[t]={a:0,o:0,q:{}}),q=r.q[id]||(r.q[id]={a:0,o:0});
+    r.a++;q.a++;if(ok){r.o++;q.o++}
+    const old=new Date(Date.now()+10800000);old.setDate(old.getDate()-21);const lim=dk(old);
+    Object.keys(L).forEach(k=>{if(k<lim)delete L[k]});
+    localStorage.setItem("mission_log_v1",JSON.stringify(L));
+  }catch(e){}
+}
+function addDaily(ok){
+  const d=new Date(Date.now()+10800000),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const m=rd("daily_v1",{});
+  const r=m[k]||(m[k]={ans:0,ok:0});
+  r.ans++;if(ok)r.ok++;
+  wr("daily_v1",m);
+  missionLog(KEY,ok);
+}
+const WORDS=[];
+function parse(text){let n=0;text.split("\n").forEach(l=>{const a=l.indexOf(",");if(a<1)return;const b=l.indexOf(",",a+1);const e=l.slice(0,a).trim(),j=(b>0?l.slice(a+1,b):l.slice(a+1)).trim(),y=b>0?l.slice(b+1).trim():"";if(e&&j){WORDS.push({e,j,y:y||"この単語の語源はまだ登録されていません。"});n++}});return n}
+parse(RAW);
+function rd(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let extra=rd(XKEY,"");if(typeof extra==="string"&&extra)parse(extra);
+let stats=rd(KEY,{ans:0,ok:0,rounds:0,w:{}});
+
+// コインの保存(0より下にはならない)
+function getCoins(){try{return Math.min(9999999,Math.max(0,parseInt(localStorage.getItem(CKEY))||0))}catch(e){return 0}}
+function setCoins(v){try{localStorage.setItem(CKEY,String(Math.min(9999999,v)))}catch(e){}}
+
+const $=id=>document.getElementById(id);
+function show(id){["setup","quiz","result"].forEach(s=>$(s).classList.toggle("hide",s!==id))}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let qs=[],idx=0,right=0,wrong=[],dir="e2j",locked=false;
+
+function renderStats(){
+  $("stRate").textContent=stats.ans?Math.round(stats.ok/stats.ans*100)+"%":"-";
+  $("stAns").textContent=stats.ans;$("stRound").textContent=stats.rounds;
+  $("count").textContent="登録単語数: "+WORDS.length+"語";
+  const weak=Object.entries(stats.w).filter(([k,v])=>v.n>0).map(([k,v])=>({k,n:v.n,r:v.n/(v.c+v.n)})).sort((a,b)=>b.r-a.r||b.n-a.n).slice(0,5);
+  $("weak").innerHTML=weak.length?"<b>苦手な単語</b><ul>"+weak.map(x=>"<li>"+x.k+"(間違い"+x.n+"回)</li>").join("")+"</ul>":"";
+}
+renderStats();
+
+// 間違えた単語ほど出やすい、重みつきのランダム選び(重み1〜3倍)
+function pickWords(n){
+  return WORDS.map(w=>{
+    const r=stats.w[w.e]||{c:0,n:0};
+    const s=Math.max(0,r.n-0.5*r.c);
+    const wt=1+Math.min(s,4)*0.5;
+    return {w,k:Math.pow(Math.random(),1/wt)};
+  }).sort((a,b)=>b.k-a.k).slice(0,n).map(x=>x.w);
+}
+
+function start(list){
+  dir=$("dir").value;
+  qs=list?shuffle(list.slice()):shuffle(pickWords(Math.min(+$("num").value,WORDS.length)));
+  idx=0;right=0;wrong=[];show("quiz");ask();
+}
+function ask(){
+  locked=false;$("next").classList.add("hide");$("ety").classList.add("hide");
+  const w=qs[idx],e2j=dir==="e2j",key=e2j?"j":"e";
+  $("prog").textContent=(idx+1)+" / "+qs.length;$("score").textContent="正解 "+right;
+  $("barf").style.width=(idx/qs.length*100)+"%";
+  $("qtext").textContent=e2j?w.e:w.j;
+  const ch=shuffle([w,...shuffle(WORDS.filter(x=>x!==w&&x[key]!==w[key])).slice(0,8)]);
+  const box=$("opts");box.innerHTML="";
+  ch.forEach(c=>{const b=document.createElement("button");b.className="opt";b.textContent=c[key];b.onclick=()=>pick(b,c===w,ch,w);box.appendChild(b)});
+}
+function effect(ok){
+  const fx=$("fx");fx.innerHTML="";const m=document.createElement("div");m.className="mark "+(ok?"o":"x");fx.appendChild(m);
+  setTimeout(()=>{if(fx.contains(m))fx.removeChild(m)},450);
+}
+function pick(btn,ok,ch,w){
+  if(locked)return;locked=true;
+  [...$("opts").children].forEach((b,i)=>{if(ch[i]===w)b.classList.add("ok")});
+  const rec=stats.w[w.e]||(stats.w[w.e]={c:0,n:0});
+  stats.ans++;effect(ok);addDaily(ok); 
+  if(ok){right++;stats.ok++;rec.c++;$("score").textContent="正解 "+right;wr(KEY,stats);setTimeout(advance,500)}
+  else{
+    rec.n++;wrong.push(w);btn.classList.add("ng");wr(KEY,stats);
+    $("ety").innerHTML="<b>"+w.e+" = "+w.j+"</b><br>語源: "+w.y;$("ety").classList.remove("hide");
+    $("next").textContent=idx===qs.length-1?"結果を見る":"次へ";$("next").classList.remove("hide");$("next").focus();
+  }
+}
+function advance(){idx++;idx<qs.length?ask():finish()}
+$("next").onclick=advance;
+
+// コインが飛び散る演出
+function burst(n){
+  for(let i=0;i<n;i++){
+    const c=document.createElement("span");c.className="coin cfly";
+    c.style.setProperty("--dx",(Math.random()*120-60)+"px");
+    c.style.setProperty("--dn",(40+Math.random()*60)+"px");
+    c.style.animationDelay=(Math.random()*.2)+"s";
+    document.body.appendChild(c);setTimeout(()=>c.remove(),1300);
+  }
+}
+
+// 結果画面のコイン表示(数字が増えていく)
+function showCoins(gain,real,total){
+  const num=$("coinNum");
+  $("coinline").className="coinline "+(gain>=0?"gain":"loss");
+  $("cdetail").textContent="正解 "+right+"問×5 − ミス "+wrong.length+"問×3 / 所持コイン "+total+(real!==gain?(gain>0?"(上限は9999999です)":"(0より下にはなりません)"):"");
+  const t0=performance.now();
+  (function step(t){const k=Math.min(1,(t-t0)/600),v=Math.round(gain*k);num.textContent=(v>0?"+":"")+v;if(k<1)requestAnimationFrame(step)})(t0);
+  if(gain>0)burst(Math.min(8,3+Math.floor(gain/20)));
+}
+
+function finish(){
+  stats.rounds++;wr(KEY,stats);renderStats();
+  show("result");$("barf").style.width="100%";
+  const p=Math.round(right/qs.length*100);
+  $("final").textContent=right+" / "+qs.length+"("+p+"%)";
+  $("msg").textContent=p>=90?"すばらしい!":p>=70?"いい調子です。":"間違えた単語を語源と一緒に復習しましょう。";
+  $("wrongBox").innerHTML=wrong.length?"<ul>"+wrong.map(w=>"<li><b>"+w.e+"</b> … "+w.j+"<br><span class='sub'>"+w.y+"</span></li>").join("")+"</ul>":"";
+  $("retry").classList.toggle("hide",!wrong.length);
+  // コイン: 正解1問+5、ミス1問−3
+  const gain=right*5-wrong.length*3,before=getCoins(),after=Math.min(9999999,Math.max(0,before+gain));
+  setCoins(after);coinLog(after-before);showCoins(gain,after-before,after);
+}
+$("start").onclick=()=>start();
+$("again").onclick=()=>{show("setup");renderStats()};
+$("retry").onclick=()=>start(wrong.slice());
+$("addBtn").onclick=()=>$("adder").classList.remove("hide");
+$("closeAdd").onclick=()=>$("adder").classList.add("hide");
+$("doAdd").onclick=()=>{const t=$("bulk").value;const n=parse(t);if(n){extra=(typeof extra==="string"?extra:"")+"\n"+t;wr(XKEY,extra)}$("bulk").value="";renderStats();alert(n+"語を追加しました")};
+</script>
+</body>
+</html>

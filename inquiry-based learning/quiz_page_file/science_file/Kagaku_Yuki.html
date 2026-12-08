@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>化学(有機化学) 入力クイズ</title>
+<style>
+:root{--blue:#2d8cf0;--blue-dk:#1b5fc0;--navy:#17365f;--sky:#e3f3ff;--red:#e11d2e;--ok:#1f9d63;--ng:#d6453b;--okbg:rgba(220,250,234,.92);--ngbg:rgba(255,230,226,.94)}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;color:var(--navy);background:var(--sky);line-height:1.6}
+
+/* 背景画像(ホームと同じ) */
+.bg{position:fixed;inset:0;z-index:-1;background:url("../picture/background.png") center/cover no-repeat,linear-gradient(160deg,#b9e3ff 0%,#e9f6ff 55%,#fff 100%)}
+.bg::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.18)}
+
+/* 上のバー */
+.head{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:0 auto;padding:14px 16px 0}
+.back{display:inline-block;padding:7px 20px;background:rgba(255,255,255,.78);color:var(--navy);text-decoration:none;font-weight:700;border-left:6px solid var(--blue);box-shadow:0 4px 14px rgba(30,90,160,.2);backdrop-filter:blur(6px);transform:skewX(-8deg)}
+.back span,.ttl span{display:inline-block;transform:skewX(8deg)}
+.back:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.ttl{padding:8px 22px;background:rgba(45,140,240,.88);color:#fff;font-weight:700;letter-spacing:.06em;box-shadow:0 4px 14px rgba(30,90,160,.2);transform:skewX(-8deg)}
+
+main{max-width:760px;margin:0 auto;padding:14px 16px 48px}
+
+/* パネル(半透明) ← .72 を小さくするともっと透ける */
+.card{background:rgba(255,255,255,.72);border:2px solid rgba(255,255,255,.9);border-left:8px solid var(--blue);border-radius:4px 18px 4px 18px;padding:18px;margin-bottom:14px;box-shadow:0 4px 16px rgba(30,90,160,.18);backdrop-filter:blur(8px)}
+label{display:block;margin:10px 0 4px;font-weight:700;font-size:.9rem}
+select,textarea{width:100%;padding:9px;border:1px solid #bcd8f0;border-radius:8px;background:rgba(255,255,255,.88);color:var(--navy);font:inherit}
+
+/* ボタン */
+button{font:inherit;cursor:pointer;font-weight:700;border-radius:12px;border:2px solid #fff;background:linear-gradient(160deg,#5cb2ff,var(--blue-dk));color:#fff;padding:10px 20px;margin-right:6px;box-shadow:0 0 0 2px var(--blue),0 4px 8px rgba(30,90,160,.3);transition:transform .15s}
+button:hover{transform:translateY(-2px)}
+button:disabled{opacity:.55;cursor:default;transform:none}
+button.ghost{background:rgba(255,255,255,.8);color:var(--blue-dk)}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+
+/* 問題(用語の解説) */
+.q{font-size:1.2rem;font-weight:700;text-align:left;line-height:1.9;margin:10px 0 14px;padding:16px 14px;background:rgba(255,255,255,.6);border-top:3px solid var(--blue);border-bottom:3px solid var(--blue);word-break:break-word}
+
+/* 制限時間 */
+.timer{display:flex;align-items:center;gap:12px;margin:12px 0 4px}
+.tnum{min-width:5.2em;font-weight:700;font-size:1.05rem;font-variant-numeric:tabular-nums;color:var(--blue-dk)}
+.tbar{flex:1;height:12px;background:rgba(255,255,255,.75);border-radius:6px;overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--blue),#5cc2ff)}
+.timer.low .tnum{color:var(--red)}
+.timer.low .tbar i{background:linear-gradient(90deg,#ff9a8a,var(--red))}
+
+/* 解答の入力欄 */
+.answer{display:flex;gap:8px;align-items:stretch}
+.answer input{flex:1;min-width:0;padding:12px 14px;font:inherit;font-size:1.2rem;font-weight:700;color:var(--navy);background:rgba(255,255,255,.95);border:2px solid #bcd8f0;border-left:6px solid var(--blue);border-radius:4px 14px 4px 14px}
+.answer input:disabled{opacity:1}
+.answer input.ok{background:var(--okbg);border-color:var(--ok)}
+.answer input.ng{background:var(--ngbg);border-color:var(--ng)}
+.answer button{margin:0;white-space:nowrap}
+
+/* 進み具合 */
+.meta{display:flex;justify-content:space-between;color:#35557a;font-weight:700;font-size:.85rem;margin-bottom:6px}
+.bar{height:8px;background:rgba(255,255,255,.75);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),#5cc2ff)}
+
+.big{font-size:2.2rem;font-weight:700;text-align:center;color:var(--blue-dk)}
+.ety{margin-top:14px;padding:12px;border-left:6px solid var(--ng);background:var(--ngbg);border-radius:4px 12px 4px 12px}
+.stat{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0}
+.stat b{font-size:1.5rem;display:block;color:var(--blue-dk)}
+li{margin:4px 0}.hide{display:none}.sub{color:#35557a;font-size:.85rem}
+
+/* ○と×のエフェクト */
+#fx{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:9}
+.mark{position:relative;width:42vmin;height:42vmin;animation:pop .4s ease-out forwards}
+.mark.o{border:3.2vmin solid var(--red);border-radius:50%}
+.mark.x::before,.mark.x::after{content:"";position:absolute;left:50%;top:-4%;width:3.6vmin;height:108%;margin-left:-1.8vmin;background:var(--blue);border-radius:2vmin;transform:rotate(45deg)}
+.mark.x::after{transform:rotate(-45deg)}
+@keyframes pop{0%{transform:scale(.1);opacity:0}35%{transform:scale(1.05);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.mark{animation:fade .4s forwards}@keyframes fade{0%,70%{opacity:1}100%{opacity:0}}}
+
+/* コイン */
+.coinline{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 2px;font-size:2.4rem;font-weight:700}
+.coin{display:inline-block;width:1.1em;height:1.1em;border-radius:50%;position:relative;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffcf33 55%,#d99a00);border:.06em solid #b87800;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.coin::after{content:"";position:absolute;inset:22%;border:.05em solid rgba(150,95,0,.55);border-radius:50%}
+.coinline.gain{color:#c98a00}
+.coinline.gain .coin{animation:spin 1s ease-out}
+.coinline.loss{color:var(--blue-dk);animation:shake .4s}
+@keyframes spin{from{transform:rotateY(0)}to{transform:rotateY(720deg)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.cdetail{text-align:center;color:#35557a;font-size:.9rem;margin-bottom:10px}
+.cfly{position:fixed;left:50%;top:38%;font-size:26px;pointer-events:none;z-index:9;animation:fly 1.3s ease-out forwards}
+@keyframes fly{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1}45%{transform:translate(calc(var(--dx)*.7),var(--up)) scale(1)}100%{transform:translate(var(--dx),var(--dn)) scale(.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.cfly{display:none}.coinline.gain .coin,.coinline.loss{animation:none}}
+/* コイン演出をひかえめに */
+.coinline{font-size:1.5rem}
+.coinline.gain .coin{animation:none}
+.coinline.loss{animation:none}
+.cfly{font-size:13px;animation:fly2 .9s ease-out forwards}
+@keyframes fly2{0%{transform:translate(0,0);opacity:0}20%{opacity:.7}100%{transform:translate(var(--dx),var(--dn));opacity:0}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<header class="head">
+  <a class="back" href="../../home.html"><span>‹ ホーム</span></a>
+  <div class="ttl"><span>化学(有機化学) 入力クイズ</span></div>
+</header>
+
+<main>
+
+<section id="setup" class="card">
+  <b>これまでの成績</b>
+  <div class="stat"><div><b id="stRate">-</b>正答率</div><div><b id="stAns">0</b>回答数</div><div><b id="stRound">0</b>プレイ回数</div></div>
+  <div id="weak"></div>
+  <p class="sub">用語の解説を読んで、あてはまる用語を入力します。制限時間は1問<span id="limitTxt">10</span>秒で、時間切れは不正解です。時間内なら、間違えても何度でも答え直せます。</p>
+  <label for="num">問題数</label>
+  <select id="num"><option>10</option><option>20</option><option>50</option><option value="9999">全部</option></select>
+  <p class="sub" id="count"></p>
+  <button id="start">スタート</button>
+  <button class="ghost" id="addBtn">用語を追加</button>
+</section>
+
+<section id="adder" class="card hide">
+  <b>用語を追加</b>
+  <p class="sub">1行に「用語,解説,関連情報」の形で貼り付けます(関連情報は省略可)。別の答え方も正解にしたいときは、用語を「/」で区切ります。解説の文章の中に半角のカンマ(,)は使えません。</p>
+  <textarea id="bulk" rows="6"></textarea>
+  <p><button id="doAdd">追加</button><button class="ghost" id="closeAdd">閉じる</button></p>
+</section>
+
+<section id="quiz" class="card hide">
+  <div class="meta"><span id="prog"></span><span id="score"></span></div>
+  <div class="bar"><i id="barf" style="width:0"></i></div>
+  <div class="timer" id="timer" role="timer">
+    <span class="tnum" id="tnum">10.0秒</span>
+    <div class="tbar"><i id="tfill"></i></div>
+  </div>
+  <p class="sub" style="margin:8px 0 0">次の解説にあてはまる用語を入力してください。</p>
+  <div class="q" id="qtext"></div>
+  <div class="answer">
+    <input id="ans" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="用語を入力" aria-label="用語の解答">
+    <button id="submit">回答</button>
+  </div>
+  <div class="ety hide" id="ety"></div>
+  <p style="text-align:right"><button id="next" class="hide">次へ</button></p>
+</section>
+
+<section id="result" class="card hide">
+  <div class="big" id="final"></div>
+  <p id="msg" style="text-align:center"></p>
+  <div class="coinline" id="coinline"><span class="coin"></span><span id="coinNum">+0</span></div>
+  <div class="cdetail" id="cdetail"></div>
+  <div id="wrongBox"></div>
+  <button id="again">トップへ</button>
+  <button class="ghost" id="retry">間違えた問題だけやり直す</button>
+</section>
+</main>
+<div id="fx" aria-hidden="true"></div>
+
+<script>
+// ===== 設定 =====
+const TIME_LIMIT=20; // 1問の制限時間(秒)
+const CASE_SENSITIVE=true; // 英字の大文字と小文字を区別するか
+const RAW=`
+ベンゼン,環式炭化水素の代表的な化合物は何か？,
+鎖式炭化水素,炭素が鎖状に結合した炭化水素は何か？,
+脂環式炭化水素,複数の環が融合した炭化水素は何か？,
+炭素,炭素の基本元素で生物の基礎をなす元素は何か？,
+ベンゼン環,六員環を持つ炭化水素の構造を何というか？,
+芳香族化合物,環式炭化水素の中で特に安定して芳香族性を持つものは何か？,
+飽和炭化水素,単結合のみで構成された炭化水素は何か？,
+塩化カルシウム,カルシウムと塩素が結合して生成する化合物は何か？,
+元素分析,元素の組成を分析する手法を何というか？,
+酸化銅(Ⅱ),銅(II)イオンが酸素と結合して生成する化合物は何か？,
+水蒸気,水の蒸気状態を何というか？,
+アルキド樹脂,乾性樹脂の一種でアルキド樹脂に分類されるものは何か？,
+構造異性体,同じ分子式でも異なる構造を持つものを何というか？,
+メチルプロパン(イソプロパン),分子内でメチル基が異なる位置に置換されたプロパンの異性体は何か？,
+置換反応,炭化水素の置換反応において水素原子が他の原子や基に置き換わる反応を何というか？,
+いす形,分子の立体配置が鏡像関係にあるものを何というか？,
+CH3COONa,酢酸ナトリウムの化学式は何か？,
+シクロアルカン,環状炭化水素で1つの環を持つものは何か？,
+置換体,炭化水素の分子内に置換基が存在するものを何というか？,
+平面,分子の形状が平面的であるものを何というか？,
+立体異性体,炭化水素の分子が立体的な配置を持つ異性体を何というか？,
+シス-トランス異性体(幾何異性体),同じ分子式でも立体的な配置が異なるものを何というか？,
+トランス形,分子内の置換基の配置が異なる立体異性体の一つは何か？,
+ナフサ,石油から得られる軽質炭化水素の混合物を何というか？,
+ジクロロエタン,二重結合に対して塩素が2つ付加した化合物は何か？,
+ジブロモエタン,エチレンに臭素が2つ付加した化合物は何か？,
+脱水反応,水分子を除去する化学反応は何というか？,
+付加反応,分子が他の分子に結合して新しい結合を形成する反応は何というか？,
+付加重合,不飽和モノマーが連鎖的に結合して高分子を形成する反応は何というか？,
+アルコール,ヒドロキシ基(-OH)を持つ有機化合物は何というか？,
+三重結合,原子間に3つの共有結合が存在する結合は何というか？,
+石油,多種多様な炭化水素を含む天然の液体燃料は何というか？,
+炭化カルシウム(カーバイド),炭素とカルシウムが結合した化合物でアセチレンの製造に用いられるものは何か？,
+プロピン,炭素が三重結合している炭化水素の一種は何というか？,
+エタン,炭素2つ、水素6つの飽和炭化水素は何というか？,
+エチレン(エテン),炭素2つの二重結合を持つ不飽和炭化水素は何というか？,
+アクリロニトリル,化学式CH2=CH-CNを持つ有機化合物は何というか？,
+アセチレン,炭素2つが三重結合で結ばれた炭化水素の名称は何というか？,
+アセトアルデヒド,化学式CH3CHOを持つアルデヒドの名称は何か？,
+塩化ビニル,化学式CH2=CHClで表されるモノマーは何というか？,
+酢酸ビニル,塩化ビニルに酢酸を結合させた有機化合物は何というか？,
+ビニルアルコール,塩化ビニルの塩基性置換によって得られるアルコールの名称は何か？,
+ベンゼン,六員環に三重結合を持つ芳香族炭化水素は何というか？,
+ヒドロキシ基,有機化合物中の-OH基の名称は何というか？,
+アルカリ金属,第1族に属し非常に反応性が高い金属は何というか？,
+第一級アルコール,ヒドロキシ基が1つの炭素に結合しているアルコールは何というか？,
+多価アルコール,複数のヒドロキシ基を持つアルコールは何というか？,
+炭化水素基,有機化合物において炭素と水素のみからなる基は何というか？,
+中世,歴史的時代区分の一つで西ローマ帝国の崩壊後からルネサンスまでの時代を何というか？,
+ナトリウム,アルカリ金属で元素記号Naの金属は何というか？,
+アルデヒド,カーボニル基を持ち酸化されやすい有機化合物は何というか？,
+ジエチルエーテル,化学式CH3CH2-O-CH2CH3で表されるエーテルの名称は何か？,
+ナトリウムエトキシド,化学式NaOEtで表される塩基性エーテルの名称は何か？,
+ブタノール,炭素数4のアルコールでヒドロキシ基が1つの有機化合物は何というか？,
+アセトン,化学式CH3COCH3で表されるケトンの名称は何か？,
+カルボン酸,カルボキシ基(-COOH)を持つ有機酸は何というか？,
+ギ酸,化学式HCOOHで表される最も簡単なカルボン酸は何か？,
+ケトン,カーボニル基を持ちヒドロキシ基ではない有機化合物は何というか？,
+ホルムアルデヒド,化学式HCHOで表される最も簡単なアルデヒドは何か？,
+エーテル,二つのアルキル基が酸素原子を介して結合した有機化合物は何というか？,
+メタノール,化学式CH3OHで表される単純なアルコールは何というか？,
+還元性,物質が電子を供与する能力を何というか？,
+銀鏡反応,ホルミル基を持つ化合物を検出する反応で鏡のような銀の膜が形成される反応は何というか？,
+ホルミル基,化学式-CHOで表される官能基は何というか？,
+乾留,蒸留を行わずに加熱して分解させる操作を何というか？,
+酢酸カルシウム,酢酸とカルシウムが結合してできるカルボン酸塩は何というか？,
+ヨードホルム反応,メチルケトンを検出する反応で黄色のヨードホルムが生成される反応は何というか？,
+ヨウ素(デンプン反応),ヨウ素がデンプンと反応して青紫色を呈する現象は何というか？,
+カルボキシ基,化学式-COOHで表される官能基は何というか？,
+ジカルボン酸,分子中に2つのカルボキシ基を持つ有機酸は何というか？,
+脂肪酸,長鎖の炭化水素鎖とカルボン酸基を持つ有機酸は何というか？,
+炭酸,化学式CO3^2-を持つイオンは何というか？,
+氷酢酸,化学式CH3COOHで表される有機酸は何というか？,
+無水酢酸,水を除いた酢酸の化合物は何というか？,
+アミノ基,化学式-NH2で表される官能基は何というか？,
+鏡像異性体(光学異性体),分子が鏡に映した像のような構造異性体を何というか？,
+不斉炭素原子,分子内で4つの異なる置換基が結合し鏡像異性体を持つ炭素原子を何というか？,
+マレイン酸,二重結合を含むジカルボン酸で最も一般的なものは何というか？,
+無水マレイン酸,マレイン酸から水分子を除去して得られる化合物は何というか？,
+エステル化,アルコールとカルボン酸が反応してエステルを生成する化学反応を何というか？,
+エステル結合,エステル化反応で生成される有機化合物の中で酸素原子がカルボン酸基とアルコール基を結ぶ結合を何というか？,
+グリプタル樹脂,合成樹脂の一種でポリエステル樹脂と不飽和ポリエステル樹脂の前駆体となるものは何というか？,
+酢酸エチル,酢酸とエタノールが反応して生成されるエステルは何というか？,
+ニトログリセリン,爆発性の高い有機化合物で医療用途としても用いられるものは何というか？,
+けん化,油脂をアルカリで加水分解してグリセリンと石鹸を生成する反応を何というか？,
+高級脂肪酸,分子内に炭素数が多く医薬品や化粧品に使用される脂肪酸を何というか？,
+亜硫酸,硫黄酸化物の一種で還元性の強い酸化剤は何というか？,
+硬化油,空気中の酸素と反応して硬化する植物油を何というか？,
+脂肪,炭素、水素、酸素からなるトリグリセリドでエネルギー源となる有機化合物を何というか？,
+脂肪油,脂肪と同様にトリグリセリドを含む液体状態の油脂は何というか？,
+白銅,銅と亜鉛の合金で黄銅と異なり白色に近い色を持つものは何というか？,
+乾性油,空気中の酸素と反応して硬化する油を何というか？,
+けん化価,油脂をけん化する際に必要なアルカリの量を示す指標を何というか？,
+平均分子量,混合物の全分子の質量の平均値を何というか？,
+油脂,動植物の脂肪酸とアルコールがエステル化した物質を総称して何というか？,
+弱塩基性,pHが7よりも高いが強塩基ではない性質を何というか？,
+セッケン,金属塩が無機化合物と有機化合物の中間的な性質を示す物質は何というか？,
+乳化,水と油が均一な混合物を形成する過程を何というか？,
+界面活性剤,乳化や分散を助けるために使用される物質を何というか？,
+合成洗剤(中性洗剤),石鹸とは異なり中性pHで作られる洗浄剤は何というか？,
+ナフタレン,白色結晶性固体で蛍光灯の防虫剤や香料として使用される化合物は何というか？,
+芳香族炭化水素,ベンゼン環を持ち特有の安定性を示す炭化水素を何というか？,
+へキサクロロシクロヘキサン(ベンゼンヘキサクロリド:BHC),殺虫剤として使用される六つの塩素原子が結合したシクロヘキサンの化合物は何というか？,
+トリニトロトルエン(TNT),爆薬として有名な有機化合物で三つのニトロ基を持つトルエンの化合物は何というか？,
+ニトロトルエン,トルエンにニトロ基が一つ付加した有機化合物は何というか？,
+クロロベンゼン,ベンゼン環に塩素原子が一つ結合した有機化合物は何というか？,
+シクロヘキサン,六つの炭素原子が環状に結合した飽和炭化水素は何というか？,
+シクロヘキサン,炭素が三重結合している炭化水素の一種は何というか？,
+フェノール,ベンゼンにヒドロキシ基(-OH)を持つ有機化合物は何というか？,
+フッ素,周期表で最も電気陰性度が高く強力な酸化剤として知られる元素は何か？,
+下方置換,有機化合物において分子の末端に置換基が下方に配置される現象を何というか？,
+ハロゲン酸,次亜塩素酸HClOはどのハロゲン酸に分類されるか？,
+液体,物質が液体の状態で存在することを何というか？,
+ハロゲン化水素,ハロゲン元素と水素が結合してできる化合物を何というか？,
+ガラス,二酸化ケイ素が主成分で硬く透明な材料として知られるものは何か？,
+SiO2,二酸化ケイ素の化学式は何か？,
+濃硫酸,濃度の高い硫酸のことを何というか？,
+フッ化水素,フッ素と水素が結合してできる化合物を何というか？,
+塩酸,水素と塩素が結合してできる化合物を何というか？,
+最も軽い,周期表で最も軽い元素で無色無臭のガスである水素の特徴は何か？,
+弱酸,水溶液中で完全には電離しないが一部が電離する酸を何というか？,
+ハロゲン化銀,銀とハロゲン元素が結合してできる化合物を何というか？,
+フッ化銀,フッ素と銀が結合してできる化合物を何というか？,
+液体空気,液体状態の空気を何というか？,
+強力な酸化剤,過酸化水素水はどのような性質を持つ化合物か？,
+オゾン,酸素分子が三原子で構成され強力な酸化剤として働くものは何か？,
+ゴム状硫黄,硫黄が固体状態でゴムのような性質を持つ形態を何というか？,
+紫外線,可視光よりもエネルギーの高い紫外線はどのような電磁波か？,
+無声放電,電気エネルギーを用いずに気体中で電離を起こす現象を何というか？,
+オキソ酸,酸素と水素から生成される酸素含有酸を何というか？,
+酸化物,金属や非金属が酸素と結合してできる化合物を何というか？,
+二酸化硫黄,硫黄と酸素が結合してできる化合物を何というか？,
+硫化水素,水素と硫黄が結合してできる化合物を何というか？,
+硫化鉄(Ⅱ),鉄と硫黄が結合してできる化合物を何というか？,
+亜硫酸ナトリウム,亜硫酸ナトリウムはどのような化合物か？,
+硫黄,自然界で広く存在し多くの化合物の基礎となる元素は何か？,
+酸,プロトンを放出し水溶液中でH+イオンを提供する物質を何というか？,
+酸化剤,酸化反応を促進する物質で他の物質を酸化する能力を持つものを何というか？,
+発煙硫酸,三酸化硫黄が水と反応してできる化合物を何というか？,
+塩化アンモニウム,アンモニアと塩素が反応してできる化合物を何というか？,
+黄リン,白リンはどのような性質を持つリンの同素体か？,
+一酸化窒素,一酸化窒素はどのような性質を持つ化合物か？,
+硝酸カリウム,化学式KNO3で表される化合物は何というか？,
+NO2,二酸化窒素の化学式は何か？,
+過リン酸石灰,過リン酸石灰はどのような化合物か？,
+十酸化四リン,四リンが10個結合してできる化合物の化学式は何か？,
+H3PO4,リン酸の化学式は何か？,
+シリカゲル,水分を吸着して乾燥剤として使用される物質は何か？,
+同素体,同じ元素でも異なる構造を持つものを何というか？,
+カーボンナノチューブ,炭素原子が筒状に結合したナノサイズの構造体を何というか？,
+アルカン,炭素原子間の結合がすべて単結合である鎖式飽和炭化水素を何というか？,
+アルケン,炭素原子間に二重結合を1つ以上持つ鎖式炭化水素を何というか？,
+アルキン,炭素原子間に三重結合を1つ以上持つ鎖式炭化水素を何というか？,
+一般式CnH2n+2,鎖式飽和炭化水素であるアルカンの一般式は何か？,
+一般式CnH2n,二重結合を1つ持つ鎖式不飽和炭化水素の一般式は何か？,
+一般式CnH2n-2,三重結合を1つ持つ鎖式不飽和炭化水素の一般式は何か？,
+メタン,天然ガスの主成分である最も簡単なアルカンは何か？,
+プロパン,分子式C3H8で表されるアルカンは何か？,
+ブタン,分子式C4H10で表されるアルカンは何か？,
+ペンタン,分子式C5H12で表されるアルカンは何か？,
+エタン,エタンを完全燃焼させたときに発生する気体は何か？,
+二酸化炭素と水,炭化水素が完全燃焼したときに生じる物質は何か？,
+不完全燃焼,酸素が不足した状態で炭化水素を燃焼させることを何というか？,
+一酸化炭素,炭化水素の不完全燃焼によって生じる有毒な気体は何か？,
+置換反応,アルカンと塩素が光の作用で反応するときに起こる反応は何か？,
+付加反応,アルケンやアルキンの二重結合・三重結合に原子や原子団が結合する反応は何か？,
+臭素水,アルケンの二重結合を検出するために用いられ脱色される試薬は何か？,
+赤褐色,臭素水が本来示す色は何色か？,
+エチレン,果実の成熟を促進する植物ホルモンとしても働く炭化水素は何か？,
+アセチレン,炭化カルシウムに水を加えると発生する気体は何か？,
+C2H2,アセチレンの分子式は何か？,
+ベンゼン,分子式C6H6で表される代表的な芳香族炭化水素は何か？,
+置換反応,ベンゼン環の水素原子が別の原子や原子団に置き換わる反応は何か？,
+ニトロベンゼン,ベンゼンを濃硝酸と濃硫酸で処理すると生成する化合物は何か？,
+スルホン化,ベンゼンに濃硫酸を作用させてスルホ基を導入する反応は何か？,
+ベンゼンスルホン酸,ベンゼンをスルホン化すると生成する化合物は何か？,
+トルエン,ベンゼン環にメチル基が1つ結合した芳香族炭化水素は何か？,
+キシレン,ベンゼン環にメチル基が2つ結合した芳香族炭化水素は何か？,
+オルト・メタ・パラ,ベンゼン環に2つの置換基がある場合の位置関係を表す3種類の名称は何か？,
+ナフタレン,ベンゼン環が2つ融合した構造を持つ芳香族炭化水素は何か？,
+アントラセン,ベンゼン環が3つ直線状に融合した芳香族炭化水素は何か？,
+フェノール,ベンゼン環にヒドロキシ基が直接結合した化合物は何か？,
+弱酸性,フェノール水溶液は酸性・中性・塩基性のどれを示すか？,
+塩化鉄(Ⅲ)水溶液,フェノールの検出に用い紫色を呈する試薬は何か？,
+紫色,フェノールに塩化鉄(Ⅲ)水溶液を加えると何色を呈するか？,
+臭素水,フェノールに加えると白色沈殿を生じる試薬は何か？,
+2,4,6-トリブロモフェノール,フェノールに臭素水を加えると生じる白色沈殿は何か？,
+エタノール,酒類に含まれ消毒や燃料にも利用されるアルコールは何か？,
+C2H5OH,エタノールの化学式は何か？,
+メタノール,最も簡単なアルコールで毒性が強いものは何か？,
+エチレングリコール,分子内にヒドロキシ基を2つ持つ代表的な二価アルコールは何か？,
+グリセリン,分子内にヒドロキシ基を3つ持つ三価アルコールは何か？,
+酸化,第一級アルコールを酸化すると最初に何が生成するか？,
+アルデヒド,第一級アルコールを穏やかに酸化すると生成する官能基を持つ化合物は何か？,
+カルボン酸,第一級アルコールをさらに酸化すると最終的に生成する化合物は何か？,
+ケトン,第二級アルコールを酸化すると生成する化合物は何か？,
+酸化されにくい,第三級アルコールは一般に穏やかな酸化を受けやすいか受けにくいか？,
+アセトアルデヒド,エタノールを酸化すると生成する代表的なアルデヒドは何か？,
+酢酸,アセトアルデヒドをさらに酸化すると生成するカルボン酸は何か？,
+銀鏡反応,アルデヒドがアンモニア性硝酸銀水溶液を還元して銀を析出させる反応は何か？,
+フェーリング液,アルデヒドの検出に用い加熱すると赤色沈殿を生じる試薬は何か？,
+酸化銅(Ⅰ),アルデヒドがフェーリング液を還元すると生じる赤色沈殿は何か？,
+ホルムアルデヒド,分子式HCHOで表される最も簡単なアルデヒドは何か？,
+アセトン,最も簡単な代表的なケトンで分子式CH3COCH3の物質は何か？,
+ヨードホルム反応,ヨウ素と水酸化ナトリウム水溶液を用いて黄色沈殿を生じる反応は何か？,
+黄色沈殿,ヨードホルム反応で生じる沈殿は何色か？,
+ヨードホルム,ヨードホルム反応で生成する黄色沈殿の物質名は何か？,
+ギ酸,カルボン酸の中で還元性を示し銀鏡反応を起こすものは何か？,
+酢酸,食酢に含まれる代表的なカルボン酸は何か？,
+酢酸ナトリウム,酢酸と水酸化ナトリウムの中和反応で生成する塩は何か？,
+シュウ酸,分子内にカルボキシ基を2つ持つ最も簡単なジカルボン酸は何か？,
+COOH,カルボン酸に共通して含まれる官能基は何か？,
+エステル,カルボン酸とアルコールの反応によって生成する有機化合物は何か？,
+濃硫酸,エステル化反応で触媒および脱水剤として用いられる物質は何か？,
+可逆反応,エステル化反応とその逆反応のように両方向に進む反応を何というか？,
+加水分解,エステルに水を反応させてカルボン酸とアルコールに分解する反応は何か？,
+酢酸メチル,酢酸とメタノールが反応して生成するエステルは何か？,
+酢酸イソアミル,酢酸とイソアミルアルコールから生成しバナナのような香りを持つエステルは何か？,
+酪酸エチル,果物のような香りを持ち香料にも用いられるエステルの一つは何か？,
+アミン,アンモニアの水素原子を炭化水素基で置き換えた構造を持つ有機化合物は何か？,
+アニリン,ベンゼン環にアミノ基が直接結合した芳香族アミンは何か？,
+塩基性,アミンは一般に酸性・中性・塩基性のどの性質を示すか？,
+アミド,カルボン酸のヒドロキシ基をアミノ基に置き換えた構造を持つ化合物群は何か？,
+アセトアニリド,アニリンと酢酸から得られる代表的なアミド化合物は何か？,
+アミノ酸,同一分子内にアミノ基とカルボキシ基を持つ有機化合物は何か？,
+グリシン,最も簡単な構造を持つアミノ酸は何か？,
+アラニン,側鎖にメチル基を持つアミノ酸は何か？,
+両性化合物,酸としても塩基としても働く性質を持つ物質を何というか？,
+ペプチド結合,アミノ酸同士が脱水縮合してできる結合を何というか？,
+ジペプチド,2個のアミノ酸がペプチド結合で結合した物質を何というか？,
+タンパク質,多数のアミノ酸がペプチド結合でつながった高分子化合物は何か？,
+ビウレット反応,タンパク質やペプチドの検出に用い紫色を呈する反応は何か？,
+ニンヒドリン反応,アミノ酸の検出に用い一般に青紫色を呈する反応は何か？,
+キサントプロテイン反応,タンパク質に濃硝酸を加えて加熱すると黄色になる反応は何か？,
+変性,タンパク質が熱や酸などによって本来の立体構造を失うことを何というか？,
+凝固,変性したタンパク質が固まる現象を何というか？,
+単糖類,それ以上加水分解できない糖を何というか？,
+二糖類,単糖2分子が脱水縮合してできた糖を何というか？,
+多糖類,多数の単糖が結合してできた糖を何というか？,
+グルコース,ブドウ糖とも呼ばれる代表的な単糖は何か？,
+フルクトース,果糖とも呼ばれ甘味の強い単糖は何か？,
+ガラクトース,乳糖を構成する単糖の一つは何か？,
+スクロース,ブドウ糖と果糖が結合してできる二糖類は何か？,
+マルトース,ブドウ糖2分子が結合してできる二糖類は何か？,
+ラクトース,ブドウ糖とガラクトースが結合してできる二糖類は何か？,
+デンプン,植物がエネルギーを蓄えるために作る多糖類は何か？,
+セルロース,植物の細胞壁を構成する多糖類は何か？,
+グリコーゲン,動物の肝臓や筋肉に蓄えられる多糖類は何か？,
+還元性,グルコースやマルトースが示す性質で銀鏡反応などを起こす性質は何か？,
+スクロース,一般に還元性を示さない代表的な二糖類は何か？,
+加水分解,デンプンを分解して最終的にグルコースを得る反応は何か？,
+アミラーゼ,デンプンを分解する消化酵素は何か？,
+ヨウ素デンプン反応,デンプンにヨウ素液を加えると青紫色を呈する反応は何か？,
+青紫色,デンプンにヨウ素液を加えると何色を呈するか？,
+油脂,グリセリンと高級脂肪酸からできるトリエステルを何というか？,
+トリグリセリド,油脂の化学的な構造を表す別名は何か？,
+不飽和脂肪酸,炭素間に二重結合を持つ脂肪酸を何というか？,
+飽和脂肪酸,炭素間に二重結合を持たない脂肪酸を何というか？,
+オレイン酸,炭素間に二重結合を1つ持つ代表的な不飽和脂肪酸は何か？,
+リノール酸,炭素間に二重結合を2つ持つ不飽和脂肪酸は何か？,
+ステアリン酸,炭素数18で二重結合を持たない代表的な飽和脂肪酸は何か？,
+パルミチン酸,炭素数16で二重結合を持たない代表的な飽和脂肪酸は何か？,
+水素添加,植物油などの不飽和脂肪酸に水素を付加して硬化油を作る操作は何か？,
+ニッケル,油脂の水素添加で触媒として用いられる金属は何か？,
+セッケン,高級脂肪酸のナトリウム塩やカリウム塩を主成分とする洗浄剤は何か？,
+親水基,水になじみやすい界面活性剤の部分を何というか？,
+疎水基,水になじみにくく油になじみやすい界面活性剤の部分を何というか？,
+ミセル,界面活性剤の分子が水中で疎水基を内側に向けて集まった構造を何というか？,
+硬水,カルシウムイオンやマグネシウムイオンを多く含む水を何というか？,
+軟水,カルシウムイオンやマグネシウムイオンの含有量が少ない水を何というか？,
+合成洗剤,石油などを原料として合成される界面活性剤を主成分とする洗浄剤は何か？,
+付加重合,エチレンなどの不飽和化合物が次々と結合して高分子になる反応は何か？,
+縮合重合,小さな分子を脱離させながら単量体が結合して高分子を作る反応は何か？,
+単量体,重合によって高分子を作るもとになる小さな分子を何というか？,
+重合体,多数の単量体が結合してできた高分子化合物を何というか？,
+ポリエチレン,エチレンの付加重合によって生成する合成樹脂は何か？,
+ポリプロピレン,プロピレンの付加重合によって生成する合成樹脂は何か？,
+ポリ塩化ビニル,塩化ビニルの付加重合によって生成する合成樹脂は何か？,
+ポリスチレン,スチレンの付加重合によって生成する合成樹脂は何か？,
+ポリ酢酸ビニル,酢酸ビニルの付加重合によって生成する高分子は何か？,
+ポリビニルアルコール,ポリ酢酸ビニルをけん化して得られる水溶性の高分子は何か？,
+ポリアクリロニトリル,アクリロニトリルの付加重合によって生成する高分子は何か？,
+ポリメタクリル酸メチル,メタクリル酸メチルの付加重合によって生成する透明な樹脂は何か？,
+アクリル樹脂,ポリメタクリル酸メチルを主成分とする透明性の高い合成樹脂を何というか？,
+フェノール樹脂,フェノールとホルムアルデヒドの縮合重合によって得られる熱硬化性樹脂は何か？,
+尿素樹脂,尿素とホルムアルデヒドの縮合重合によって得られる熱硬化性樹脂は何か？,
+メラミン樹脂,メラミンとホルムアルデヒドの縮合重合によって得られる熱硬化性樹脂は何か？,
+熱可塑性樹脂,加熱すると軟らかくなり冷却すると再び硬くなる合成樹脂を何というか？,
+熱硬化性樹脂,加熱によって硬化し一度硬化すると再び軟らかくなりにくい合成樹脂を何というか？,
+ポリエチレンテレフタラート(PET),テレフタル酸とエチレングリコールの縮合重合で得られる合成樹脂は何か？,
+ナイロン66,アジピン酸とヘキサメチレンジアミンの縮合重合で得られる合成繊維は何か？,
+ナイロン6,ε-カプロラクタムの開環重合によって得られる合成繊維は何か？,
+ポリエステル,エステル結合を繰り返し単位に持つ合成高分子を何というか？,
+ポリアミド,アミド結合を繰り返し単位に持つ合成高分子を何というか？,
+合成ゴム,人工的に合成された弾性を持つ高分子材料を何というか？,
+ポリブタジエン,ブタジエンの付加重合によって得られる合成ゴムは何か？,
+ポリイソプレン,イソプレンの重合によって得られる高分子は何か？,
+天然ゴム,ゴムの木の樹液から得られ主成分がポリイソプレンである物質は何か？,
+加硫,ゴムに硫黄を加えて弾力性や強度を高める操作は何か？,
+セルロース,綿の主成分である天然高分子は何か？,
+デンプン,植物の貯蔵多糖として知られる天然高分子は何か？,
+タンパク質,アミノ酸がペプチド結合でつながった天然高分子は何か？,
+`;
+
+const KEY="kagaku_yuki_stats_v1",XKEY="kagaku_yuki_extra_v1",CKEY="coins_v1";
+// ===== ミッション用の記録: 1回答ごとに、日付・教科ごとの回答数と正解数を残す =====
+// コインを一度だけ0に戻す(戻したあとは印が付き、二度とは戻りません)
+try{if(!localStorage.getItem("coins_reset_v2")){localStorage.setItem("coins_v1","0");localStorage.setItem("coins_reset_v2","1")}}catch(e){}
+function coinLog(d){try{if(!d)return;const k="coin_log_v1",l=JSON.parse(localStorage.getItem(k)||"{}"),t=new Date(Date.now()+10800000),y=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");l[y]=(l[y]||0)+d;const ks=Object.keys(l).sort();while(ks.length>70)delete l[ks.shift()];localStorage.setItem(k,JSON.stringify(l))}catch(e){}}
+function missionLog(id,ok){
+  try{
+    const p=n=>String(n).padStart(2,"0"),dk=d=>d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
+    const L=JSON.parse(localStorage.getItem("mission_log_v1"))||{},t=dk(new Date(Date.now()+10800000));
+    const r=L[t]||(L[t]={a:0,o:0,q:{}}),q=r.q[id]||(r.q[id]={a:0,o:0});
+    r.a++;q.a++;if(ok){r.o++;q.o++}
+    const old=new Date(Date.now()+10800000);old.setDate(old.getDate()-21);const lim=dk(old);
+    Object.keys(L).forEach(k=>{if(k<lim)delete L[k]});
+    localStorage.setItem("mission_log_v1",JSON.stringify(L));
+  }catch(e){}
+}
+function addDaily(ok){
+  const d=new Date(Date.now()+10800000),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const m=rd("daily_v1",{});
+  const r=m[k]||(m[k]={ans:0,ok:0});
+  r.ans++;if(ok)r.ok++;
+  wr("daily_v1",m);
+  missionLog(KEY,ok);
+}
+const WORDS=[];
+// 1行: 用語(「/」で別解),解説,関連情報
+function parse(text){let n=0;text.split("\n").forEach(l=>{const a=l.indexOf(",");if(a<1)return;const b=l.indexOf(",",a+1);const names=l.slice(0,a).split("/").map(s=>s.trim()).filter(Boolean),j=(b>0?l.slice(a+1,b):l.slice(a+1)).trim(),y=b>0?l.slice(b+1).trim():"";if(names.length&&j){WORDS.push({e:names[0],names,j,y:y||"関連情報はまだ登録されていません。"});n++}});return n}
+parse(RAW);
+function rd(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let extra=rd(XKEY,"");if(typeof extra==="string"&&extra)parse(extra);
+let stats=rd(KEY,{ans:0,ok:0,rounds:0,w:{}});
+
+// コインの保存(0より下にはならない)
+function getCoins(){try{return Math.min(9999999,Math.max(0,parseInt(localStorage.getItem(CKEY))||0))}catch(e){return 0}}
+function setCoins(v){try{localStorage.setItem(CKEY,String(Math.min(9999999,v)))}catch(e){}}
+
+const $=id=>document.getElementById(id);
+function show(id){["setup","quiz","result"].forEach(s=>$(s).classList.toggle("hide",s!==id))}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let qs=[],idx=0,right=0,wrong=[],locked=false;
+$("limitTxt").textContent=TIME_LIMIT;
+
+// 答えの照合: 全角/半角・空白・中点・ひらがな/カタカナの違いは同じものとして扱う
+function norm(s){
+  let x=String(s).normalize("NFKC");
+  if(!CASE_SENSITIVE)x=x.toLowerCase();
+  return x
+    .replace(/[\s・･·.,、。．，-]/g,"")
+    .replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
+}
+
+function renderStats(){
+  $("stRate").textContent=stats.ans?Math.round(stats.ok/stats.ans*100)+"%":"-";
+  $("stAns").textContent=stats.ans;$("stRound").textContent=stats.rounds;
+  $("count").textContent="登録用語数: "+WORDS.length+"語"+(WORDS.length?"":"(用語を追加してください)");
+  const weak=Object.entries(stats.w).filter(([k,v])=>v.n>0).map(([k,v])=>({k,n:v.n,r:v.n/(v.c+v.n)})).sort((a,b)=>b.r-a.r||b.n-a.n).slice(0,5);
+  $("weak").innerHTML=weak.length?"<b>苦手な用語</b><ul>"+weak.map(x=>"<li>"+esc(x.k)+"(間違い"+x.n+"回)</li>").join("")+"</ul>":"";
+}
+renderStats();
+
+// 間違えた用語ほど出やすい、重みつきのランダム選び(重み1〜3倍)
+function pickWords(n){
+  return WORDS.map(w=>{
+    const r=stats.w[w.e]||{c:0,n:0};
+    const s=Math.max(0,r.n-0.5*r.c);
+    const wt=1+Math.min(s,4)*0.5;
+    return {w,k:Math.pow(Math.random(),1/wt)};
+  }).sort((a,b)=>b.k-a.k).slice(0,n).map(x=>x.w);
+}
+
+// ===== 制限時間のタイマー =====
+let timer=null,deadline=0,retryShown=false;
+function clearTimer(){if(timer){clearInterval(timer);timer=null}}
+function drawTimer(rem){
+  const r=Math.max(0,rem);
+  $("tnum").textContent="残り "+(r/1000).toFixed(1)+"秒";
+  $("tfill").style.width=(r/(TIME_LIMIT*1000)*100)+"%";
+  $("timer").classList.toggle("low",r<=3000);
+}
+function startTimer(){
+  clearTimer();
+  deadline=Date.now()+TIME_LIMIT*1000;
+  drawTimer(TIME_LIMIT*1000);
+  timer=setInterval(()=>{
+    const rem=deadline-Date.now();
+    if(rem<=0){drawTimer(0);judge($("ans").value,true)}else drawTimer(rem);
+  },50);
+}
+
+function start(list){
+  if(!WORDS.length)return;
+  qs=list?shuffle(list.slice()):shuffle(pickWords(Math.min(+$("num").value,WORDS.length)));
+  idx=0;right=0;wrong=[];show("quiz");ask();
+}
+function ask(){
+  locked=false;retryShown=false;clearTimer();
+  $("next").classList.add("hide");$("ety").classList.add("hide");
+  const w=qs[idx];
+  $("prog").textContent=(idx+1)+" / "+qs.length;$("score").textContent="正解 "+right;
+  $("barf").style.width=(idx/qs.length*100)+"%";
+  $("qtext").textContent=w.j;
+  const inp=$("ans");inp.value="";inp.disabled=false;inp.className="";$("submit").disabled=false;
+  inp.focus();
+  startTimer();
+}
+function effect(ok){
+  const fx=$("fx");fx.innerHTML="";const m=document.createElement("div");m.className="mark "+(ok?"o":"x");fx.appendChild(m);
+  setTimeout(()=>{if(fx.contains(m))fx.removeChild(m)},450);
+}
+function addLine(parent,text){parent.appendChild(document.createElement("br"));parent.appendChild(document.createTextNode(text))}
+
+// 判定(timeout=true のときは入力内容にかかわらず不正解)
+function judge(typed,timeout){
+  if(locked)return;
+  const w=qs[idx],inp=$("ans");
+  const ok=!timeout&&w.names.some(n=>norm(n)===norm(typed));
+  if(!ok&&!timeout){ // 時間内なら、まちがえても何度でも答え直せる(タイマーはそのまま進む)
+    locked=false;retryShown=true;
+    const ety=$("ety");ety.innerHTML="";ety.classList.remove("note");
+    const b=document.createElement("b");b.textContent="ちがいます。時間内なら何度でも答え直せます";ety.appendChild(b);
+    ety.classList.remove("hide");effect(false);
+    inp.classList.add("ng");inp.focus();inp.select();
+    return;
+  }
+  locked=true;clearTimer();
+  inp.disabled=true;$("submit").disabled=true;inp.classList.add(ok?"ok":"ng");
+  const rec=stats.w[w.e]||(stats.w[w.e]={c:0,n:0});
+  stats.ans++;effect(ok);addDaily(ok);
+  if(ok){right++;stats.ok++;rec.c++;$("score").textContent="正解 "+right;wr(KEY,stats);setTimeout(advance,500)}
+  else{
+    rec.n++;wrong.push(w);wr(KEY,stats);
+    const ety=$("ety");ety.innerHTML="";
+    const b=document.createElement("b");b.textContent="正解: "+w.names.join(" / ");ety.appendChild(b);
+    const t=typed.trim();
+    addLine(ety,timeout?"時間切れです"+(t?"(入力: "+t+")":""):"あなたの答え: "+t);
+    addLine(ety,"関連情報: "+w.y);
+    ety.classList.remove("hide");
+    $("next").textContent=idx===qs.length-1?"結果を見る":"次へ";$("next").classList.remove("hide");$("next").focus();
+  }
+}
+function trySubmit(){
+  const v=$("ans").value;
+  if(!v.trim()){$("ans").focus();return} // 空のままでは回答にしない
+  judge(v,false);
+}
+$("submit").onclick=trySubmit;
+// 日本語入力の変換確定のEnterでは回答しない
+$("ans").addEventListener("input",()=>{$("ans").classList.remove("ng");if(retryShown){$("ety").classList.add("hide");retryShown=false}});
+$("ans").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();trySubmit()}});
+
+function advance(){idx++;idx<qs.length?ask():finish()}
+$("next").onclick=advance;
+
+// コインが飛び散る演出
+function burst(n){
+  for(let i=0;i<n;i++){
+    const c=document.createElement("span");c.className="coin cfly";
+    c.style.setProperty("--dx",(Math.random()*120-60)+"px");
+    c.style.setProperty("--dn",(40+Math.random()*60)+"px");
+    c.style.animationDelay=(Math.random()*.2)+"s";
+    document.body.appendChild(c);setTimeout(()=>c.remove(),1300);
+  }
+}
+
+// 結果画面のコイン表示(数字が増えていく)
+function showCoins(gain,real,total){
+  const num=$("coinNum");
+  $("coinline").className="coinline "+(gain>=0?"gain":"loss");
+  $("cdetail").textContent="正解 "+right+"問×5 − ミス "+wrong.length+"問×3 / 所持コイン "+total+(real!==gain?(gain>0?"(上限は9999999です)":"(0より下にはなりません)"):"");
+  const t0=performance.now();
+  (function step(t){const k=Math.min(1,(t-t0)/600),v=Math.round(gain*k);num.textContent=(v>0?"+":"")+v;if(k<1)requestAnimationFrame(step)})(t0);
+  if(gain>0)burst(Math.min(8,3+Math.floor(gain/20)));
+}
+
+function finish(){
+  clearTimer();
+  stats.rounds++;wr(KEY,stats);renderStats();
+  show("result");$("barf").style.width="100%";
+  const p=Math.round(right/qs.length*100);
+  $("final").textContent=right+" / "+qs.length+"("+p+"%)";
+  $("msg").textContent=p>=90?"すばらしい!":p>=70?"いい調子です。":"間違えた用語を解説と一緒に復習しましょう。";
+  $("wrongBox").innerHTML=wrong.length?"<ul>"+wrong.map(w=>"<li><b>"+esc(w.names.join(" / "))+"</b> … "+esc(w.j)+"<br><span class='sub'>"+esc(w.y)+"</span></li>").join("")+"</ul>":"";
+  $("retry").classList.toggle("hide",!wrong.length);
+  // コイン: 正解1問+5、ミス1問−3
+  const gain=right*5-wrong.length*3,before=getCoins(),after=Math.min(9999999,Math.max(0,before+gain));
+  setCoins(after);coinLog(after-before);showCoins(gain,after-before,after);
+}
+$("start").onclick=()=>start();
+$("again").onclick=()=>{show("setup");renderStats()};
+$("retry").onclick=()=>start(wrong.slice());
+$("addBtn").onclick=()=>$("adder").classList.remove("hide");
+$("closeAdd").onclick=()=>$("adder").classList.add("hide");
+$("doAdd").onclick=()=>{const t=$("bulk").value;const n=parse(t);if(n){extra=(typeof extra==="string"?extra:"")+"\n"+t;wr(XKEY,extra)}$("bulk").value="";renderStats();alert(n+"語を追加しました")};
+</script>
+</body>
+</html>

@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>漢文単語　9択クイズ</title>
+<style>
+:root{--blue:#2d8cf0;--blue-dk:#1b5fc0;--navy:#17365f;--sky:#e3f3ff;--red:#e11d2e;--ok:#1f9d63;--ng:#d6453b;--okbg:rgba(220,250,234,.92);--ngbg:rgba(255,230,226,.94)}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;color:var(--navy);background:var(--sky);line-height:1.6}
+
+/* 背景画像(ホームと同じ) */
+.bg{position:fixed;inset:0;z-index:-1;background:url("../picture/background.png") center/cover no-repeat,linear-gradient(160deg,#b9e3ff 0%,#e9f6ff 55%,#fff 100%)}
+.bg::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.18)}
+
+/* 上のバー */
+.head{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:0 auto;padding:14px 16px 0}
+.back{display:inline-block;padding:7px 20px;background:rgba(255,255,255,.78);color:var(--navy);text-decoration:none;font-weight:700;border-left:6px solid var(--blue);box-shadow:0 4px 14px rgba(30,90,160,.2);backdrop-filter:blur(6px);transform:skewX(-8deg)}
+.back span,.ttl span{display:inline-block;transform:skewX(8deg)}
+.back:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.ttl{padding:8px 22px;background:rgba(45,140,240,.88);color:#fff;font-weight:700;letter-spacing:.06em;box-shadow:0 4px 14px rgba(30,90,160,.2);transform:skewX(-8deg)}
+
+main{max-width:760px;margin:0 auto;padding:14px 16px 48px}
+
+/* パネル(半透明) ← .72 を小さくするともっと透ける */
+.card{background:rgba(255,255,255,.72);border:2px solid rgba(255,255,255,.9);border-left:8px solid var(--blue);border-radius:4px 18px 4px 18px;padding:18px;margin-bottom:14px;box-shadow:0 4px 16px rgba(30,90,160,.18);backdrop-filter:blur(8px)}
+label{display:block;margin:10px 0 4px;font-weight:700;font-size:.9rem}
+select,textarea{width:100%;padding:9px;border:1px solid #bcd8f0;border-radius:8px;background:rgba(255,255,255,.88);color:var(--navy);font:inherit}
+
+/* ボタン */
+button{font:inherit;cursor:pointer;font-weight:700;border-radius:12px;border:2px solid #fff;background:linear-gradient(160deg,#5cb2ff,var(--blue-dk));color:#fff;padding:10px 20px;margin-right:6px;box-shadow:0 0 0 2px var(--blue),0 4px 8px rgba(30,90,160,.3);transition:transform .15s}
+button:hover{transform:translateY(-2px)}
+button.ghost{background:rgba(255,255,255,.8);color:var(--blue-dk)}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+
+/* 問題 */
+.q{font-size:2.2rem;font-weight:700;text-align:center;margin:14px 0;padding:14px 10px;background:rgba(255,255,255,.6);border-top:3px solid var(--blue);border-bottom:3px solid var(--blue);word-break:break-word}
+
+/* 9択 */
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:420px){.opts{grid-template-columns:1fr}}
+.opt{margin:0;padding:14px 6px;text-align:center;color:var(--navy);background:rgba(255,255,255,.88);border:2px solid rgba(255,255,255,.95);border-left:6px solid var(--blue);border-radius:4px 14px 4px 14px;box-shadow:0 2px 6px rgba(30,90,160,.2)}
+.opt:hover{background:#fff}
+.opt.ok{background:var(--okbg);border-color:var(--ok)}
+.opt.ng{background:var(--ngbg);border-color:var(--ng)}
+
+/* 進み具合 */
+.meta{display:flex;justify-content:space-between;color:#35557a;font-weight:700;font-size:.85rem;margin-bottom:6px}
+.bar{height:8px;background:rgba(255,255,255,.75);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),#5cc2ff)}
+
+.big{font-size:2.2rem;font-weight:700;text-align:center;color:var(--blue-dk)}
+.ety{margin-top:14px;padding:12px;border-left:6px solid var(--ng);background:var(--ngbg);border-radius:4px 12px 4px 12px}
+.stat{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0}
+.stat b{font-size:1.5rem;display:block;color:var(--blue-dk)}
+li{margin:4px 0}.hide{display:none}.sub{color:#35557a;font-size:.85rem}
+
+/* ○と×のエフェクト */
+#fx{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:9}
+.mark{position:relative;width:42vmin;height:42vmin;animation:pop .4s ease-out forwards}
+.mark.o{border:3.2vmin solid var(--red);border-radius:50%}
+.mark.x::before,.mark.x::after{content:"";position:absolute;left:50%;top:-4%;width:3.6vmin;height:108%;margin-left:-1.8vmin;background:var(--blue);border-radius:2vmin;transform:rotate(45deg)}
+.mark.x::after{transform:rotate(-45deg)}
+@keyframes pop{0%{transform:scale(.1);opacity:0}35%{transform:scale(1.05);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.mark{animation:fade .4s forwards}@keyframes fade{0%,70%{opacity:1}100%{opacity:0}}}
+
+/* コイン */
+.coinline{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 2px;font-size:2.4rem;font-weight:700}
+.coin{display:inline-block;width:1.1em;height:1.1em;border-radius:50%;position:relative;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffcf33 55%,#d99a00);border:.06em solid #b87800;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.coin::after{content:"";position:absolute;inset:22%;border:.05em solid rgba(150,95,0,.55);border-radius:50%}
+.coinline.gain{color:#c98a00}
+.coinline.gain .coin{animation:spin 1s ease-out}
+.coinline.loss{color:var(--blue-dk);animation:shake .4s}
+@keyframes spin{from{transform:rotateY(0)}to{transform:rotateY(720deg)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.cdetail{text-align:center;color:#35557a;font-size:.9rem;margin-bottom:10px}
+.cfly{position:fixed;left:50%;top:38%;font-size:26px;pointer-events:none;z-index:9;animation:fly 1.3s ease-out forwards}
+@keyframes fly{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1}45%{transform:translate(calc(var(--dx)*.7),var(--up)) scale(1)}100%{transform:translate(var(--dx),var(--dn)) scale(.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.cfly{display:none}.coinline.gain .coin,.coinline.loss{animation:none}}
+/* コイン演出をひかえめに */
+.coinline{font-size:1.5rem}
+.coinline.gain .coin{animation:none}
+.coinline.loss{animation:none}
+.cfly{font-size:13px;animation:fly2 .9s ease-out forwards}
+@keyframes fly2{0%{transform:translate(0,0);opacity:0}20%{opacity:.7}100%{transform:translate(var(--dx),var(--dn));opacity:0}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<header class="head">
+  <a class="back" href="../../home.html"><span>‹ ホーム</span></a>
+  <div class="ttl"><span>漢文単語 9択クイズ</span></div>
+</header>
+
+<main>
+
+<section id="setup" class="card">
+  <b>これまでの成績</b>
+  <div class="stat"><div><b id="stRate">-</b>正答率</div><div><b id="stAns">0</b>回答数</div><div><b id="stRound">0</b>プレイ回数</div></div>
+  <div id="weak"></div>
+  <label for="dir">出題の向き</label>
+  <select id="dir"><option value="e2j">漢文単語 → 意味</option><option value="j2e">意味 → 漢文単語</option></select>
+  <label for="num">問題数</label>
+  <select id="num"><option>10</option><option>20</option><option>50</option><option value="9999">全部</option></select>
+  <p class="sub" id="count"></p>
+  <button id="start">スタート</button>
+  <button class="ghost" id="addBtn">漢文単語を追加</button>
+</section>
+
+<section id="adder" class="card hide">
+  <b>漢文単語を追加</b>
+  <p class="sub">1行に「漢文単語,意味,例文や由来」の形で貼り付けます(例文や由来は省略可)。意味の文章の中に半角のカンマ(,)は使えません。</p>
+  <textarea id="bulk" rows="6"></textarea>
+  <p><button id="doAdd">追加</button><button class="ghost" id="closeAdd">閉じる</button></p>
+</section>
+
+<section id="quiz" class="card hide">
+  <div class="meta"><span id="prog"></span><span id="score"></span></div>
+  <div class="bar"><i id="barf" style="width:0"></i></div>
+  <div class="q" id="qtext"></div>
+  <div class="opts" id="opts"></div>
+  <div class="ety hide" id="ety"></div>
+  <p style="text-align:right"><button id="next" class="hide">次へ</button></p>
+</section>
+
+<section id="result" class="card hide">
+  <div class="big" id="final"></div>
+  <p id="msg" style="text-align:center"></p>
+  <div class="coinline" id="coinline"><span class="coin"></span><span id="coinNum">+0</span></div>
+  <div class="cdetail" id="cdetail"></div>
+  <div id="wrongBox"></div>
+  <button id="again">トップへ</button>
+  <button class="ghost" id="retry">間違えた問題だけやり直す</button>
+</section>
+</main>
+<div id="fx" aria-hidden="true"></div>
+
+<script>
+// ===== 慣用句データ「慣用句,意味,例文や由来」 ここに足せば増やせます =====
+// ・意味や例文の中に半角のカンマ(,)は使わず「、」を使う
+// ・1行に1つ。例文や由来は省略できます
+// ・慣用句は9個以上入れると9択になります
+const RAW=`
+敢,進んで 思い切って,
+応,きっと〜だろう,
+蓋,思うに おそらく,
+嘗,以前に これまでに,
+遂,そのまま 結局,
+具,詳しく もれなく,
+悉,すべて 残らず,
+須臾,わずかな時間,
+所以,理由 方法,
+故人,旧友 昔なじみ,
+人間,世の中 世間,
+百姓,人民 庶民,
+小人,徳のない人物 つまらない人,
+君子,徳の高い立派な人,
+丈夫,一人前の男子,
+左右,側近 そばに仕える者,
+先生,年長者 学問のある人,
+夫子,先生（孔子など）への敬称,
+寡人,王侯が自分をへりくだっていう語,
+朕,天子の自称,
+爾・汝,おまえ,
+弟子,門人,
+社稷,国家,
+光陰,月日 時間,
+春秋,年月 年齢,
+布衣,庶民 無位無官の人,
+豎子,小僧 未熟者（ののしりの語）,
+不肖,愚か者（自分をへりくだっていう語）,
+数,たびたび 何度も,
+俄,急に 突然,
+忽,すぐに 突然,
+漸,しだいに だんだん,
+稍,少し,
+頗,かなり たいそう,
+殆,あやうく もう少しで,
+暫,少しの間,
+愈,ますます,
+偶,偶然に,
+固,もともと 言うまでもなく,
+且,その上 一方で,
+故,だから,
+是以,こういうわけで,
+以為,思うことには,
+寧,いっそ むしろ,
+誠,本当に,
+幾何,どれほど どのくらい,
+如何,どうしようか（方法・手段）,
+何如,どうであるか（状態・是非）,
+已矣,もうおしまいだ,
+対,（目上の人に）お答えする,
+謝,あやまる 礼を言う 断る,
+説,喜ぶ,
+既,もはや もう,
+方,ちょうど今,
+復,再び もう一度,
+亦,〜もまた 同じように,
+又,さらに その上,
+尚,それでもやはり まだ,
+益,いっそう さらに,
+甚,非常に たいへん,
+竟,結局 とうとう,
+窃,こっそり 心ひそかに（へりくだって自分の意見を言う）,
+徐,ゆっくりと 静かに,
+輒,そのたびごとに すぐに,
+即,すぐに つまり,
+則,〜ならば そのときは,
+乃,そこで やっと なんと,
+自,自分から 自分で,
+自,自然に ひとりでに,
+相,互いに（相手に対して）〜する,
+共・倶,一緒に そろって,
+唯・惟・只,ただ〜だけ,
+皆,すべて みんな,
+試,ためしに,
+不敢,決して〜しない 進んで〜しない,
+往往,しばしば あちこちで,
+夙,早くから 朝早く,
+良久,しばらくして,
+少,若い,
+長,成長する 年上である,
+与,味方する 仲間になる,
+易,取り替える,
+見,お目にかかる 面会する,
+辞,断る 別れを告げる,
+去,（その場を）離れる 立ち去る,
+就,身を寄せる （官職に）つく,
+過,立ち寄る 訪ねる,
+過,間違いをする,
+遇,思いがけず出会う,
+識,知る 見分ける,
+称,ほめる たたえる,
+悪,憎む 嫌う,
+聞,評判になる 世に知られる,
+賢,すぐれている,
+能,〜できる,
+得,手に入れる 〜できる,
+足,十分である 〜するに値する,
+所謂,世間でいう いわゆる,
+無何,間もなく,
+客,旅人 食客（よそから来て身を寄せる人）,
+師,先生 軍隊,
+天子,天の命を受けて国を治める君主 皇帝,
+天下,国全体 世の中全体,
+宰相,君主を助けて政治を行う最高の官,
+諸侯,領地を治める君主（大名）,
+大夫,諸侯に仕える高位の家臣,
+士,学問・教養のある人 役人,
+臣,家来,
+妾,女性が自分をへりくだっていう語,
+卿,高位の大臣 君主が臣下を呼ぶ語,
+匹夫,身分の低い男 教養のない男,
+長者,年長者 徳のある人,
+父老,村の年長者,
+郷,ふるさと 村里,
+江湖,世の中 民間,
+京師,都,
+期,約束の時 期限,
+寿,寿命 長生き,
+百年,人の一生,
+千里,非常に遠い距離,
+万乗,天子（兵車一万台を出せる大国の君主）,
+干戈,武器 戦争,
+烽火,のろし,
+刎頸之交,生死を共にするほどの親しい交わり,
+管鮑之交,利害をこえた親しい友情,
+知己,自分をよく理解してくれる人,
+知音,自分の心をよく知る親友,
+骨肉,親子・兄弟などの肉親,
+夫人,諸侯の妻,
+丈人,老人 年長者への敬称,
+遊子,旅人,
+隠者,世を逃れて隠れ住む人,
+処士,官に仕えず民間にいる学者,
+顔色,顔つき 表情,
+風流,上品で趣があること,
+経済,世を治め民を救うこと,
+大人,徳や身分の高い人,
+中国,国の中央部 都,
+城郭,町を囲む城壁,
+賓客,客人,
+鬼,死者の霊魂,
+神,心 精神,
+天,天の意志 天の神,
+道,人として守るべき正しい道理,
+仁,思いやり 人を愛する心,
+義,人として正しいこと 正義,
+礼,社会の秩序を保つ礼儀作法,
+孝,親を大切にすること,
+忠,まごころを尽くすこと,
+信,うそをつかないこと 誠実,
+人事,人間社会の出来事 人のなすべきこと,
+謂,〜について言う 〜を…と呼ぶ,
+曰,言うことには,
+請,願い求める,
+欲,〜したいと思う,
+将,（軍などを）率いる,
+挙,推薦する 取り立てる,
+用,（人を）任用する,
+退,引き下がる,
+帰,従う 身を寄せる,
+奔,逃げる,
+喪,失う,
+伐,攻める 討伐する,
+誅,罪をとがめて殺す,
+患,心配する,
+嘆,ため息をつく 感心する,
+怪,不思議に思う,
+慍,不満に思う 腹を立てる,
+恨,残念に思う,
+憐,かわいそうに思う いとしく思う,
+察,よく調べる 見抜く,
+顧,振り返る 心にかける,
+省,反省する,
+謀,計画する 相談する,
+遺,贈る,
+致,送り届ける 招き寄せる,
+窮,行き詰まって困る,
+崩,天子が死ぬ,
+薨,諸侯などが死ぬ,
+謁,身分の高い人に面会する,
+朝,朝廷に参上する,
+封,領地を与えて諸侯に取り立てる,
+賜,（目上の人が）お与えになる,
+奉,つつしんで差し上げる,
+事,（目上の人に）仕える,
+喩,たとえる,
+如,及ぶ 匹敵する,
+当,相当する 引き受ける,
+属,頼む 任せる,
+竭,出し尽くす,
+善,上手に うまく,
+易,たやすい,
+難,難しい,
+疾,速い,
+寡,少ない,
+衆,多い,
+貴,身分が高い 大切にする,
+賤,身分が低い,
+厚,手厚い 丁寧だ,
+薄,冷淡だ わずかだ,
+宜,ふさわしい 当然だ,
+何,どうして,
+安,どこに,
+豈,どうして〜だろうか いや〜ない,
+誰,誰が,
+孰,どちらが,
+奚,何を,
+何者,なぜかというと,
+何以,どうやって なぜ,
+盍,どうして〜しないのか 〜すればよいのに,
+何謂也,どういう意味か,
+何必,どうして〜する必要があろうか,
+不亦〜乎,なんと〜ではないか,
+何其〜也,なんと〜なことよ,
+哉,〜だなあ,
+耳,〜だけだ,
+然,そのとおりだ,
+然則,そうだとすると,
+然而,けれども,
+雖然,そうではあるが,
+於是,そこで,
+由是,このことから,
+向者,先ほど 以前,
+已而,やがて まもなく,
+苟,かりにも〜ならば,
+縦,たとえ〜でも,
+雖,〜ではあるが たとえ〜でも,
+若,もし〜ならば,
+況,まして,
+独,ただ〜だけ,
+非独,ただ〜だけではない,
+不唯,ただ〜だけでなく,
+莫不,〜しないものはない,
+未嘗,これまで一度も〜したことがない,
+不常,いつも〜とは限らない,
+常不,いつも〜しない,
+不必,必ずしも〜とは限らない,
+必不,絶対に〜しない,
+不可,〜してはならない 〜できない,
+不能,〜できない,
+不得已,しかたなく,
+無乃〜乎,〜ではなかろうか,
+不如,〜に及ばない 〜のほうがよい,
+莫若,〜が一番よい,
+与其〜,〜するよりは,
+願,どうか〜したい どうか〜してください,
+庶幾,なんとか〜したい,
+令,〜させる,
+見,〜される,
+為〜所…,〜に…される,
+嗚呼,ああ（嘆きや感動）,
+悪,どうして（〜か いや〜ない）,
+与,〜と（並べて言う）,
+与,〜か（文末で疑問・反語）,
+為,〜である（断定）,
+為,〜のために,
+之,行く,
+被,受ける,
+就中,とりわけ,
+夫,そもそも（文頭で話を切り出す）,
+夫,〜だなあ（文末で詠嘆）,
+抑,いったい さて,
+将,あるいは それとも,
+爾,〜だけだ,
+已,やめる 終わる,
+須,ぜひ〜する必要がある,
+当,当然〜すべきだ,
+猶,ちょうど〜のようだ,
+将,今にも〜しようとする,
+未,まだ〜しない,
+宜,〜するのがよい,
+毋,〜するな,
+聊,少し ちょっと,
+苟且,その場しのぎ いいかげん,
+造次,わずかな間,
+瓦全,何もしないでむなしく生き長らえること,
+杞憂,無用の心配,
+蛇足,余計なもの むだなもの,
+推敲,詩や文章の字句を何度も練り直すこと,
+助長,よけいな手助けでかえって害すること,
+守株,古い習慣にこだわって融通がきかないこと,
+漁夫之利,両者が争ううちに第三者が利益を得ること,
+塞翁馬,人生の幸不幸は予測できないこと,
+臥薪嘗胆,目的のために長い間苦労に耐えること,
+四面楚歌,周りがすべて敵で孤立すること,
+背水之陣,退路を断って全力で臨むこと,
+鶏口牛後,大きな集団の末端より小さな集団の長になるほうがよい,
+朝三暮四,目先の違いにとらわれ 結果が同じことに気づかないこと,
+五十歩百歩,少しの違いはあっても本質は同じであること,
+呉越同舟,仲の悪い者が同じ場所に居合わせる（協力する）こと,
+狐借虎威,強い者の力を頼んでいばること,
+覆水不返盆,一度してしまったことは取り返しがつかないこと,
+完璧,大切な物を傷つけずに持ち帰ること,
+登竜門,立身出世のための難しい関門,
+断腸,はらわたがちぎれるほどつらく悲しいこと,
+蛍雪,苦労して勉学にはげむこと,
+逆鱗,目上の人（天子）の激しい怒り,
+白眼,冷たい目つき 冷淡な態度,
+青雲,高い地位 立身出世,
+桃源,俗世を離れた理想の世界,
+
+`;
+
+const KEY="kanyouku_stats_v1",XKEY="kanyouku_extra_v1",CKEY="coins_v1";
+// 日ごとの記録(全クイズの合計)
+// ===== ミッション用の記録: 1回答ごとに、日付・教科ごとの回答数と正解数を残す =====
+// コインを一度だけ0に戻す(戻したあとは印が付き、二度とは戻りません)
+try{if(!localStorage.getItem("coins_reset_v2")){localStorage.setItem("coins_v1","0");localStorage.setItem("coins_reset_v2","1")}}catch(e){}
+function coinLog(d){try{if(!d)return;const k="coin_log_v1",l=JSON.parse(localStorage.getItem(k)||"{}"),t=new Date(Date.now()+10800000),y=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");l[y]=(l[y]||0)+d;const ks=Object.keys(l).sort();while(ks.length>70)delete l[ks.shift()];localStorage.setItem(k,JSON.stringify(l))}catch(e){}}
+function missionLog(id,ok){
+  try{
+    const p=n=>String(n).padStart(2,"0"),dk=d=>d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
+    const L=JSON.parse(localStorage.getItem("mission_log_v1"))||{},t=dk(new Date(Date.now()+10800000));
+    const r=L[t]||(L[t]={a:0,o:0,q:{}}),q=r.q[id]||(r.q[id]={a:0,o:0});
+    r.a++;q.a++;if(ok){r.o++;q.o++}
+    const old=new Date(Date.now()+10800000);old.setDate(old.getDate()-21);const lim=dk(old);
+    Object.keys(L).forEach(k=>{if(k<lim)delete L[k]});
+    localStorage.setItem("mission_log_v1",JSON.stringify(L));
+  }catch(e){}
+}
+function addDaily(ok){
+  const d=new Date(Date.now()+10800000),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const m=rd("daily_v1",{});
+  const r=m[k]||(m[k]={ans:0,ok:0});
+  r.ans++;if(ok)r.ok++;
+  wr("daily_v1",m);
+  missionLog(KEY,ok);
+}
+const WORDS=[];
+function parse(text){let n=0;text.split("\n").forEach(l=>{const a=l.indexOf(",");if(a<1)return;const b=l.indexOf(",",a+1);const e=l.slice(0,a).trim(),j=(b>0?l.slice(a+1,b):l.slice(a+1)).trim(),y=b>0?l.slice(b+1).trim():"";if(e&&j){WORDS.push({e,j,y:y||"この漢文単語の例文や由来はまだ登録されていません。"});n++}});return n}
+parse(RAW);
+function rd(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let extra=rd(XKEY,"");if(typeof extra==="string"&&extra)parse(extra);
+let stats=rd(KEY,{ans:0,ok:0,rounds:0,w:{}});
+
+// コインの保存(0より下にはならない)
+function getCoins(){try{return Math.min(9999999,Math.max(0,parseInt(localStorage.getItem(CKEY))||0))}catch(e){return 0}}
+function setCoins(v){try{localStorage.setItem(CKEY,String(Math.min(9999999,v)))}catch(e){}}
+
+const $=id=>document.getElementById(id);
+function show(id){["setup","quiz","result"].forEach(s=>$(s).classList.toggle("hide",s!==id))}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let qs=[],idx=0,right=0,wrong=[],dir="e2j",locked=false;
+
+function renderStats(){
+  $("stRate").textContent=stats.ans?Math.round(stats.ok/stats.ans*100)+"%":"-";
+  $("stAns").textContent=stats.ans;$("stRound").textContent=stats.rounds;
+  $("count").textContent="登録単語数: "+WORDS.length+"個"+(WORDS.length<9?"(9個以上入れると9択になります)":"");
+  const weak=Object.entries(stats.w).filter(([k,v])=>v.n>0).map(([k,v])=>({k,n:v.n,r:v.n/(v.c+v.n)})).sort((a,b)=>b.r-a.r||b.n-a.n).slice(0,5);
+  $("weak").innerHTML=weak.length?"<b>苦手な単語</b><ul>"+weak.map(x=>"<li>"+x.k+"(間違い"+x.n+"回)</li>").join("")+"</ul>":"";
+}
+renderStats();
+
+// 間違えた慣用句ほど出やすい、重みつきのランダム選び(重み1〜3倍)
+function pickWords(n){
+  return WORDS.map(w=>{
+    const r=stats.w[w.e]||{c:0,n:0};
+    const s=Math.max(0,r.n-0.5*r.c);
+    const wt=1+Math.min(s,4)*0.5;
+    return {w,k:Math.pow(Math.random(),1/wt)};
+  }).sort((a,b)=>b.k-a.k).slice(0,n).map(x=>x.w);
+}
+
+function start(list){
+  if(!WORDS.length)return;
+  dir=$("dir").value;
+  qs=list?shuffle(list.slice()):shuffle(pickWords(Math.min(+$("num").value,WORDS.length)));
+  idx=0;right=0;wrong=[];show("quiz");ask();
+}
+function ask(){
+  locked=false;$("next").classList.add("hide");$("ety").classList.add("hide");
+  const w=qs[idx],e2j=dir==="e2j",key=e2j?"j":"e";
+  $("prog").textContent=(idx+1)+" / "+qs.length;$("score").textContent="正解 "+right;
+  $("barf").style.width=(idx/qs.length*100)+"%";
+  $("qtext").textContent=e2j?w.e:w.j;
+  const ch=shuffle([w,...shuffle(WORDS.filter(x=>x!==w&&x.e!==w.e&&x.j!==w.j)).slice(0,8)]);
+  const box=$("opts");box.innerHTML="";
+  ch.forEach(c=>{const b=document.createElement("button");b.className="opt";b.textContent=c[key];b.onclick=()=>pick(b,c===w,ch,w);box.appendChild(b)});
+}
+function effect(ok){
+  const fx=$("fx");fx.innerHTML="";const m=document.createElement("div");m.className="mark "+(ok?"o":"x");fx.appendChild(m);
+  setTimeout(()=>{if(fx.contains(m))fx.removeChild(m)},450);
+}
+function pick(btn,ok,ch,w){
+  if(locked)return;locked=true;
+  [...$("opts").children].forEach((b,i)=>{if(ch[i]===w)b.classList.add("ok")});
+  const rec=stats.w[w.e]||(stats.w[w.e]={c:0,n:0});
+  stats.ans++;effect(ok);addDaily(ok);
+  if(ok){right++;stats.ok++;rec.c++;$("score").textContent="正解 "+right;wr(KEY,stats);setTimeout(advance,500)}
+  else{
+    rec.n++;wrong.push(w);btn.classList.add("ng");wr(KEY,stats);
+    $("ety").innerHTML="<b>"+w.e+" = "+w.j+"</b><br>例文・由来: "+w.y;$("ety").classList.remove("hide");
+    $("next").textContent=idx===qs.length-1?"結果を見る":"次へ";$("next").classList.remove("hide");$("next").focus();
+  }
+}
+function advance(){idx++;idx<qs.length?ask():finish()}
+$("next").onclick=advance;
+
+// コインが飛び散る演出
+function burst(n){
+  for(let i=0;i<n;i++){
+    const c=document.createElement("span");c.className="coin cfly";
+    c.style.setProperty("--dx",(Math.random()*120-60)+"px");
+    c.style.setProperty("--dn",(40+Math.random()*60)+"px");
+    c.style.animationDelay=(Math.random()*.2)+"s";
+    document.body.appendChild(c);setTimeout(()=>c.remove(),1300);
+  }
+}
+
+// 結果画面のコイン表示(数字が増えていく)
+function showCoins(gain,real,total){
+  const num=$("coinNum");
+  $("coinline").className="coinline "+(gain>=0?"gain":"loss");
+  $("cdetail").textContent="正解 "+right+"問×5 − ミス "+wrong.length+"問×3 / 所持コイン "+total+(real!==gain?(gain>0?"(上限は9999999です)":"(0より下にはなりません)"):"");
+  const t0=performance.now();
+  (function step(t){const k=Math.min(1,(t-t0)/600),v=Math.round(gain*k);num.textContent=(v>0?"+":"")+v;if(k<1)requestAnimationFrame(step)})(t0);
+  if(gain>0)burst(Math.min(8,3+Math.floor(gain/20)));
+}
+
+function finish(){
+  stats.rounds++;wr(KEY,stats);renderStats();
+  show("result");$("barf").style.width="100%";
+  const p=Math.round(right/qs.length*100);
+  $("final").textContent=right+" / "+qs.length+"("+p+"%)";
+  $("msg").textContent=p>=90?"すばらしい!":p>=70?"いい調子です。":"間違えた単語を意味と一緒に復習しましょう。";
+  $("wrongBox").innerHTML=wrong.length?"<ul>"+wrong.map(w=>"<li><b>"+w.e+"</b> … "+w.j+"<br><span class='sub'>"+w.y+"</span></li>").join("")+"</ul>":"";
+  $("retry").classList.toggle("hide",!wrong.length);
+  // コイン: 正解1問+5、ミス1問−3
+  const gain=right*5-wrong.length*3,before=getCoins(),after=Math.min(9999999,Math.max(0,before+gain));
+  setCoins(after);coinLog(after-before);showCoins(gain,after-before,after);
+}
+$("start").onclick=()=>start();
+$("again").onclick=()=>{show("setup");renderStats()};
+$("retry").onclick=()=>start(wrong.slice());
+$("addBtn").onclick=()=>$("adder").classList.remove("hide");
+$("closeAdd").onclick=()=>$("adder").classList.add("hide");
+$("doAdd").onclick=()=>{const t=$("bulk").value;const n=parse(t);if(n){extra=(typeof extra==="string"?extra:"")+"\n"+t;wr(XKEY,extra)}$("bulk").value="";renderStats();alert(n+"件を追加しました")};
+</script>
+</body>
+</html>

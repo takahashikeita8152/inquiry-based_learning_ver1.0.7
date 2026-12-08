@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>その他のクイズ</title>
+<style>
+:root{--blue:#2d8cf0;--blue-dk:#1b5fc0;--navy:#17365f;--sky:#e3f3ff;--off:#a9c3dc}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;color:var(--navy);background:var(--sky);line-height:1.6}
+
+/* 背景画像(ホームと同じ) */
+.bg{position:fixed;inset:0;z-index:-1;background:url("picture/background.png") center/cover no-repeat,linear-gradient(160deg,#b9e3ff 0%,#e9f6ff 55%,#fff 100%)}
+.bg::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.18)}
+
+/* 上のバー */
+.head{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 0}
+.back{display:inline-block;padding:7px 20px;background:rgba(255,255,255,.78);color:var(--navy);text-decoration:none;font-weight:700;border-left:6px solid var(--blue);box-shadow:0 4px 14px rgba(30,90,160,.2);backdrop-filter:blur(6px);transform:skewX(-8deg)}
+.back span,.ttl span{display:inline-block;transform:skewX(8deg)}
+.back:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.ttl{padding:8px 22px;background:rgba(45,140,240,.88);color:#fff;font-weight:700;letter-spacing:.06em;box-shadow:0 4px 14px rgba(30,90,160,.2);transform:skewX(-8deg)}
+
+main{max-width:760px;margin:0 auto;padding:14px 16px calc(40px + env(safe-area-inset-bottom))}
+
+/* パネル(半透明) */
+.card{background:rgba(255,255,255,.72);border:2px solid rgba(255,255,255,.9);border-left:8px solid var(--blue);border-radius:4px 18px 4px 18px;padding:18px;margin-bottom:14px;box-shadow:0 4px 16px rgba(30,90,160,.18);backdrop-filter:blur(8px)}
+.card h2{margin:0 0 4px;font-size:1rem}
+.sub{margin:0 0 6px;font-size:.85rem;color:#35557a}
+
+/* 選択式/入力式の切り替えバー */
+.mode{display:flex;gap:0;margin:0 0 14px;padding:4px;border-radius:999px;background:rgba(255,255,255,.78);border:2px solid rgba(255,255,255,.95);box-shadow:0 4px 14px rgba(30,90,160,.2);backdrop-filter:blur(6px)}
+.mode button{flex:1;min-height:46px;padding:6px 10px;border:0;border-radius:999px;background:transparent;color:var(--navy);font:inherit;font-weight:700;font-size:1rem;cursor:pointer;transition:background .15s,color .15s}
+.mode button small{display:block;font-size:.68rem;font-weight:400;line-height:1.2}
+.mode button[aria-pressed="true"]{background:linear-gradient(160deg,#5cb2ff,var(--blue-dk));color:#fff;box-shadow:0 2px 6px rgba(30,90,160,.35)}
+.mode button:not([aria-pressed="true"]):hover{background:rgba(45,140,240,.14)}
+.mode button:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+
+/* 教科ごとの列(見出し + 横一列) */
+.subject{margin:0 0 14px}
+.subject:last-child{margin-bottom:0}
+.subject h2{display:flex;align-items:center;gap:8px;margin:0;font-size:1.05rem}
+.subject h2::before{content:"";width:6px;height:1.1em;background:var(--blue);border-radius:3px}
+.row{display:flex;gap:12px;overflow-x:auto;padding:26px 4px 8px;scrollbar-width:thin}
+.row .item{flex:0 0 auto;width:100px}
+.rowempty{padding:22px 4px 8px;font-size:.85rem;color:#35557a}
+
+/* クイズ(ホームの教科ボタンと同じ見た目) */
+.item{text-align:center;color:var(--navy);text-decoration:none;position:relative}
+.ico{width:68px;height:68px;margin:0 auto 6px;display:grid;place-items:center;font-size:1.7rem;font-weight:700;color:#fff;border-radius:14px;
+  background:linear-gradient(160deg,#5cb2ff,var(--blue-dk));border:3px solid #fff;box-shadow:0 0 0 2px var(--blue),0 4px 8px rgba(30,90,160,.3);transition:transform .15s}
+a.item:hover .ico{transform:translateY(-4px)}
+a.item:focus-visible{outline:3px solid var(--navy);outline-offset:4px;border-radius:12px}
+.nm{font-size:.85rem;font-weight:700;line-height:1.3;text-shadow:0 0 6px rgba(255,255,255,.95)}
+.nm small{display:block;font-size:.68rem;font-weight:400;color:#35557a}
+.tag{position:absolute;top:-6px;right:calc(50% - 44px);padding:0 8px;background:#ffcf33;color:var(--navy);font-size:.66rem;font-weight:700;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.item.off .ico{background:var(--off);box-shadow:0 0 0 2px #c9dae9;color:#fff}
+/* 教科アイコンが画像のとき(画像は枠の中いっぱいに表示) */
+.ico{overflow:hidden}
+.ico img{width:100%;height:100%;object-fit:cover;display:block}
+.ico.has-img{background:#fff}
+.item.off .ico.has-img img{filter:grayscale(1) opacity(.55)}
+@media (prefers-reduced-motion:reduce){.ico,.mode button{transition:none}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<header class="head">
+  <a class="back" href="home.html"><span>‹ ホーム</span></a>
+  <div class="ttl"><span>その他のクイズ</span></div>
+</header>
+
+<main>
+  <div class="mode" role="group" aria-label="問題の形式を選ぶ">
+    <button type="button" id="mSel" data-mode="sel" aria-pressed="true">選択式<small>9択から選ぶ</small></button>
+    <button type="button" id="mInp" data-mode="inp" aria-pressed="false">入力式<small>用語を入力する</small></button>
+  </div>
+
+  <section class="card">
+    <p class="sub" id="modeNote"></p>
+    <div id="subjects"></div>
+  </section>
+</main>
+
+<script>
+const DIR="quiz_page_file/";
+// 各クイズに「選択式(sel)」と「入力式(inp)」の枠を用意しています。
+// ページができたら、空文字("")のところにファイルのパスを書き足すだけで表示されます。
+const SUBJECTS=[
+  {name:"英語",items:[
+    {icon:"英",name:"単語（初級）",sel:"English_file/English(1).html",inp:"English_file/English(1)_Input.html"},
+    {icon:"英",name:"単語（中級）",sel:"English_file/English(2).html",inp:"English_file/English(2)_Input.html"},
+    {icon:"英",name:"単語（上級）",sel:"English_file/English(3).html",inp:"English_file/English(3)_Input.html"},
+    {icon:"熟",name:"英熟語",sel:"English_file/English_Jukugo.html",inp:"English_file/English_Jukugo_Input.html"}
+  ]},
+  {name:"国語",items:[
+    {icon:"古",name:"古文単語",img:"Cobun.png",sel:"Japanese_file/Kobun.html",inp:"Japanese_file/Kobun_Input.html"},
+    {icon:"文",name:"文学史",img:"Bungakushi.png",sel:"Japanese_file/Bungakusi.html",inp:"Japanese_file/Bungakusi_Input.html"},
+    {icon:"評",name:"評論用語",sel:"Japanese_file/Hyouron_Sel.html",inp:"Japanese_file/Hyouron.html"},
+    {icon:"漢",name:"漢文単語",sel:"Japanese_file/Kanbun.html",inp:"Japanese_file/Kanbun_Input.html"}
+  ]},
+  {name:"化学",items:[
+    {icon:"無",name:"化学(無機化学)",img:"science_icon.png",sel:"science_file/Kagaku_Muki_Sel.html",inp:"science_file/Kagaku_Muki.html"},
+    {icon:"有",name:"化学(有機化学)",img:"science_icon.png",sel:"science_file/Kagaku_Yuki_Sel.html",inp:"science_file/Kagaku_Yuki.html"},
+    {icon:"化",name:"化学(理論化学)",img:"science_icon.png",sel:"science_file/Kagaku_Kiso_Sel.html",inp:"science_file/Kagaku_Kiso.html"},
+  ]},
+  {name:"生物",items:[
+    {icon:"生",name:"生物(生物進化)",img:"Seibutu.png",sel:"Seibutu_file/Seibutu(1).html",inp:"Seibutu_file/Seibutu(1)_Sel.html"},
+    {icon:"生",name:"生物(生命現状と物質)",img:"Seibutu.png",sel:"Seibutu_file/Seibutu(2).html",inp:"Seibutu_file/Seibutu(2)_Sel.html"},
+    {icon:"生",name:"生物(遺伝情報)",img:"Seibutu.png",sel:"Seibutu_file/Seibutu(3).html",inp:"Seibutu_file/Seibutu(3)_Sel.html"},
+    {icon:"生",name:"生物(環境応答)",img:"Seibutu.png",sel:"Seibutu_file/Seibutu(4).html",inp:"Seibutu_file/Seibutu(4)_Sel.html"},
+    {icon:"生",name:"生物(生態と環境)",img:"Seibutu.png",sel:"Seibutu_file/Seibutu(5).html",inp:"Seibutu_file/Seibutu(5)_Sel.html"}
+  ]},
+  {name:"日本史",items:[
+    {icon:"日",name:"古代",sel:"history_file/Nihonshi_Kodai_Sel.html",inp:"history_file/Nihonshi_Kodai.html"},
+    {icon:"日",name:"中世",sel:"history_file/Nihonshi_Tyuusei_Sel.html",inp:"history_file/Nihonshi_Tyuusei.html"},
+    {icon:"日",name:"近世",sel:"history_file/Nihonshi_Kinsei_Sel.html",inp:"history_file/Nihonshi_Kinsei.html"},
+    {icon:"日",name:"近代",sel:"history_file/Nihonshi_Kindai_Sel.html",inp:"history_file/Nihonshi_Kindai.html"},
+    {icon:"日",name:"現代",sel:"history_file/Nihonshi_Gendai_Sel.html",inp:"history_file/Nihonshi_Gendai.html"}
+  ]},
+];
+// 教科ごとの既定のアイコン画像(picture フォルダ)。
+// 上の SUBJECTS の各クイズに img:"○○_icon.png" を足すと、そのクイズだけ別の画像にできます。
+const SUBJECT_IMG={"英語":"English_icon.png","国語":"Japanese_icon.png","科学":"Science_icon.png","日本史":"Nihonshi_icon.png","世界史":"Sekaishi.png"};
+// ===== 教科アイコンの画像 =====
+// picture フォルダ(コインの画像と同じ場所)に「English_icon.png」のような名前で画像を置くと、文字のアイコンが画像に変わります。
+// 画像がまだ無いアイコンは、これまでの文字のアイコンのまま表示されます。
+const ICON_DIR="picture/";
+function setIconImage(box,file){
+  if(!box||!file)return;
+  const img=new Image();img.alt="";img.decoding="async";
+  img.onload=()=>{box.textContent="";box.classList.add("has-img");box.appendChild(img)};
+  img.src=ICON_DIR+file;
+}
+const LABEL={sel:"選択式",inp:"入力式"};
+const MKEY="other_mode_v1";
+let mode="sel";
+try{const m=localStorage.getItem(MKEY);if(m==="sel"||m==="inp")mode=m}catch(e){}
+
+function render(){
+  document.querySelectorAll(".mode button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===mode)));
+  document.getElementById("modeNote").textContent=LABEL[mode]+"のクイズを表示しています。";
+  const root=document.getElementById("subjects");
+  root.innerHTML="";
+  SUBJECTS.forEach(sub=>{
+    const sec=document.createElement("section");sec.className="subject";
+    const h=document.createElement("h2");h.textContent=sub.name;sec.appendChild(h);
+    const row=document.createElement("div");row.className="row";
+    sub.items.forEach(o=>{
+      const href=o[mode],ready=!!href;
+      const el=document.createElement(ready?"a":"div");
+      el.className="item"+(ready?"":" off");
+      if(ready)el.href=DIR+href;else el.setAttribute("aria-disabled","true");
+      if(ready){const t=document.createElement("span");t.className="tag";t.textContent="PLAY";el.appendChild(t)}
+      const ico=document.createElement("div");ico.className="ico";ico.textContent=o.icon;el.appendChild(ico);
+      setIconImage(ico,o.img||SUBJECT_IMG[sub.name]);
+      const nm=document.createElement("div");nm.className="nm";nm.textContent=o.name;
+      if(!ready){const s=document.createElement("small");s.textContent="準備中";nm.appendChild(s)}
+      el.appendChild(nm);row.appendChild(el);
+    });
+    sec.appendChild(row);root.appendChild(sec);
+  });
+}
+document.querySelectorAll(".mode button").forEach(b=>b.addEventListener("click",()=>{
+  mode=b.dataset.mode;
+  try{localStorage.setItem(MKEY,mode)}catch(e){}
+  render();
+}));
+render();
+</script>
+</body>
+</html>

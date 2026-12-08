@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>生物(進化)9択クイズ</title>
+<style>
+:root{--blue:#2d8cf0;--blue-dk:#1b5fc0;--navy:#17365f;--sky:#e3f3ff;--red:#e11d2e;--ok:#1f9d63;--ng:#d6453b;--okbg:rgba(220,250,234,.92);--ngbg:rgba(255,230,226,.94)}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;color:var(--navy);background:var(--sky);line-height:1.6}
+
+/* 背景画像(ホームと同じ) */
+.bg{position:fixed;inset:0;z-index:-1;background:url("picture/background.png") center/cover no-repeat,linear-gradient(160deg,#b9e3ff 0%,#e9f6ff 55%,#fff 100%)}
+.bg::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.18)}
+
+/* 上のバー */
+.head{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:0 auto;padding:14px 16px 0}
+.back{display:inline-block;padding:7px 20px;background:rgba(255,255,255,.78);color:var(--navy);text-decoration:none;font-weight:700;border-left:6px solid var(--blue);box-shadow:0 4px 14px rgba(30,90,160,.2);backdrop-filter:blur(6px);transform:skewX(-8deg)}
+.back span,.ttl span{display:inline-block;transform:skewX(8deg)}
+.back:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.ttl{padding:8px 22px;background:rgba(45,140,240,.88);color:#fff;font-weight:700;letter-spacing:.06em;box-shadow:0 4px 14px rgba(30,90,160,.2);transform:skewX(-8deg)}
+
+main{max-width:760px;margin:0 auto;padding:14px 16px 48px}
+
+/* パネル(半透明) ← .72 を小さくするともっと透ける */
+.card{background:rgba(255,255,255,.72);border:2px solid rgba(255,255,255,.9);border-left:8px solid var(--blue);border-radius:4px 18px 4px 18px;padding:18px;margin-bottom:14px;box-shadow:0 4px 16px rgba(30,90,160,.18);backdrop-filter:blur(8px)}
+label{display:block;margin:10px 0 4px;font-weight:700;font-size:.9rem}
+select,textarea{width:100%;padding:9px;border:1px solid #bcd8f0;border-radius:8px;background:rgba(255,255,255,.88);color:var(--navy);font:inherit}
+
+/* ボタン */
+button{font:inherit;cursor:pointer;font-weight:700;border-radius:12px;border:2px solid #fff;background:linear-gradient(160deg,#5cb2ff,var(--blue-dk));color:#fff;padding:10px 20px;margin-right:6px;box-shadow:0 0 0 2px var(--blue),0 4px 8px rgba(30,90,160,.3);transition:transform .15s}
+button:hover{transform:translateY(-2px)}
+button.ghost{background:rgba(255,255,255,.8);color:var(--blue-dk)}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+
+/* 問題 */
+.q{font-size:2.2rem;font-weight:700;text-align:center;margin:14px 0;padding:14px 10px;background:rgba(255,255,255,.6);border-top:3px solid var(--blue);border-bottom:3px solid var(--blue);word-break:break-word}
+
+/* 9択 */
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:420px){.opts{grid-template-columns:1fr}}
+.opt{margin:0;padding:14px 6px;text-align:center;color:var(--navy);background:rgba(255,255,255,.88);border:2px solid rgba(255,255,255,.95);border-left:6px solid var(--blue);border-radius:4px 14px 4px 14px;box-shadow:0 2px 6px rgba(30,90,160,.2)}
+.opt:hover{background:#fff}
+.opt.ok{background:var(--okbg);border-color:var(--ok)}
+.opt.ng{background:var(--ngbg);border-color:var(--ng)}
+
+/* 進み具合 */
+.meta{display:flex;justify-content:space-between;color:#35557a;font-weight:700;font-size:.85rem;margin-bottom:6px}
+.bar{height:8px;background:rgba(255,255,255,.75);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),#5cc2ff)}
+
+.big{font-size:2.2rem;font-weight:700;text-align:center;color:var(--blue-dk)}
+.ety{margin-top:14px;padding:12px;border-left:6px solid var(--ng);background:var(--ngbg);border-radius:4px 12px 4px 12px}
+.stat{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0}
+.stat b{font-size:1.5rem;display:block;color:var(--blue-dk)}
+li{margin:4px 0}.hide{display:none}.sub{color:#35557a;font-size:.85rem}
+
+/* ○と×のエフェクト */
+#fx{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:9}
+.mark{position:relative;width:42vmin;height:42vmin;animation:pop .4s ease-out forwards}
+.mark.o{border:3.2vmin solid var(--red);border-radius:50%}
+.mark.x::before,.mark.x::after{content:"";position:absolute;left:50%;top:-4%;width:3.6vmin;height:108%;margin-left:-1.8vmin;background:var(--blue);border-radius:2vmin;transform:rotate(45deg)}
+.mark.x::after{transform:rotate(-45deg)}
+@keyframes pop{0%{transform:scale(.1);opacity:0}35%{transform:scale(1.05);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.mark{animation:fade .4s forwards}@keyframes fade{0%,70%{opacity:1}100%{opacity:0}}}
+
+/* コイン */
+.coinline{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 2px;font-size:2.4rem;font-weight:700}
+.coin{display:inline-block;width:1.1em;height:1.1em;border-radius:50%;position:relative;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffcf33 55%,#d99a00);border:.06em solid #b87800;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.coin::after{content:"";position:absolute;inset:22%;border:.05em solid rgba(150,95,0,.55);border-radius:50%}
+.coinline.gain{color:#c98a00}
+.coinline.gain .coin{animation:spin 1s ease-out}
+.coinline.loss{color:var(--blue-dk);animation:shake .4s}
+@keyframes spin{from{transform:rotateY(0)}to{transform:rotateY(720deg)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.cdetail{text-align:center;color:#35557a;font-size:.9rem;margin-bottom:10px}
+.cfly{position:fixed;left:50%;top:38%;font-size:26px;pointer-events:none;z-index:9;animation:fly 1.3s ease-out forwards}
+@keyframes fly{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1}45%{transform:translate(calc(var(--dx)*.7),var(--up)) scale(1)}100%{transform:translate(var(--dx),var(--dn)) scale(.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.cfly{display:none}.coinline.gain .coin,.coinline.loss{animation:none}}
+/* コイン演出をひかえめに */
+.coinline{font-size:1.5rem}
+.coinline.gain .coin{animation:none}
+.coinline.loss{animation:none}
+.cfly{font-size:13px;animation:fly2 .9s ease-out forwards}
+@keyframes fly2{0%{transform:translate(0,0);opacity:0}20%{opacity:.7}100%{transform:translate(var(--dx),var(--dn));opacity:0}}
+.q.long{font-size:1.15rem;text-align:left;line-height:1.8;padding:16px 14px}
+.opt{font-size:.95rem}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<header class="head">
+  <a class="back" href="../../home.html"><span>‹ ホーム</span></a>
+  <div class="ttl"><span>生物(進化) 9択クイズ</span></div>
+</header>
+
+<main>
+
+<section id="setup" class="card">
+  <b>これまでの成績</b>
+  <div class="stat"><div><b id="stRate">-</b>正答率</div><div><b id="stAns">0</b>回答数</div><div><b id="stRound">0</b>プレイ回数</div></div>
+  <div id="weak"></div>
+  <p class="sub">用語の解説を読んで、あてはまる用語を9つの選択肢から選びます。</p>
+  <label for="num">問題数</label>
+  <select id="num"><option>10</option><option>20</option><option>50</option><option value="9999">全部</option></select>
+  <p class="sub" id="count"></p>
+  <button id="start">スタート</button>
+  <button class="ghost" id="addBtn">用語を追加</button>
+</section>
+
+<section id="adder" class="card hide">
+  <b>用語を追加</b>
+  <p class="sub">1行に「用語,解説,関連情報」の形で貼り付けます(関連情報は省略可)。別の答え方も正解にしたいときは、用語を「/」で区切ります。解説の文章の中に半角のカンマ(,)は使えません。</p>
+  <textarea id="bulk" rows="6"></textarea>
+  <p><button id="doAdd">追加</button><button class="ghost" id="closeAdd">閉じる</button></p>
+</section>
+
+<section id="quiz" class="card hide">
+  <div class="meta"><span id="prog"></span><span id="score"></span></div>
+  <div class="bar"><i id="barf" style="width:0"></i></div>
+  <p class="sub" style="margin:8px 0 0">次の解説にあてはまる用語を選んでください。</p>
+  <div class="q long" id="qtext"></div>
+  <div class="opts" id="opts"></div>
+  <div class="ety hide" id="ety"></div>
+  <p style="text-align:right"><button id="next" class="hide">次へ</button></p>
+</section>
+
+<section id="result" class="card hide">
+  <div class="big" id="final"></div>
+  <p id="msg" style="text-align:center"></p>
+  <div class="coinline" id="coinline"><span class="coin"></span><span id="coinNum">+0</span></div>
+  <div class="cdetail" id="cdetail"></div>
+  <div id="wrongBox"></div>
+  <button id="again">トップへ</button>
+  <button class="ghost" id="retry">間違えた問題だけやり直す</button>
+</section>
+</main>
+<div id="fx" aria-hidden="true"></div>
+
+<script>
+// ===== 用語データ「用語,解説,関連情報」(入力式のクイズと同じ問題です) =====
+const RAW=`
+運動ニューロン,運動を制御する神経は何か？,
+介在ニューロン,神経回路内で刺激を中継する神経は何か？,
+活動電位,神経細胞で刺激が伝達される際の電位変化を何というか？,
+感覚ニューロン,外部からの刺激を受容し、神経信号を中枢に伝える神経を何というか？,
+興奮,ニューロンが刺激を受けて活動電位を発生させる現象を何というか？,
+細胞体,ニューロンにおいて、核や細胞質を含む部分を何というか？,
+シナプス,ニューロン同士やニューロンと筋細胞を接続する部分を何というか？,
+樹状突起,ニューロンで情報を受け取る突起を何というか？,
+水晶体,光を屈折させ、網膜に像を結ぶ役割を持つ目の構造は何か？,
+ニューロン,神経系の基本単位である細胞を何というか？,
+カリウムチャネル,興奮時にカリウムイオンを細胞外へ移動させる構造は何か？,
+ナトリウムチャネル,興奮時にナトリウムイオンを細胞内へ取り込む構造は何か？,
+ガラス体,目の内部を満たし、眼球を保護する透明なゼリー状物質を何というか？,
+黄斑,視力の中心で、視細胞が最も密集している部分を何というか？,
+桿体細胞,暗い環境で働き、光の感度が高い視細胞を何というか？,
+刺激,感覚器が受ける外部の環境変化を何というか？,
+視細胞,光や色を感知する目の細胞を何というか？,
+水素結合,DNAの塩基対を形成する結合を何というか？,
+適刺激,感覚受容器が特定の刺激にだけ反応する性質を何というか？,
+眼,視覚を担う器官を何というか？,
+毛様筋,水晶体の厚さを調節する筋肉を何というか？,
+毛様体,毛様筋とともに水晶体を支え、調節する構造は何か？,
+遠近調節,水晶体の厚さを変えることで焦点を合わせる現象を何というか？,
+鼓膜,音波を受け取る耳の構造で、振動を伝える膜は何か？,
+コルチ器,内耳で音の振動を感知する器官は何か？,
+耳小骨,中耳で音を増幅させる骨の総称は何か？,
+前庭,平衡感覚を司る内耳の構造は何か？,
+半規管,回転運動を感知する内耳の構造は何か？,
+耳,聴覚や平衡感覚を担う感覚器は何か？,
+延髄,呼吸や心拍を制御する脳の部分は何か？,
+灰白質,神経細胞の細胞体が多く含まれる脳の部分を何というか？,
+間脳,視覚、聴覚、嗅覚などの感覚を統合する脳の部分は何か？,
+小脳,運動の調節とバランスを担う脳の部分は何か？,
+人類,地球上で最も発展した社会性を持つ霊長類は何か？,
+大脳髄質,脳の内部にあり、白質が多く含まれる部分を何というか？,
+大脳皮質,脳の外側にあり、灰白質が多く含まれる部分を何というか？,
+中枢神経系,脳と脊髄から構成される神経系を何というか？,
+中脳,視覚や聴覚の反射に関与する脳の部分は何か？,
+脳,中枢神経系を構成する主要な部分を何というか？,
+脳下垂体,ホルモン分泌を調節する脳の内分泌腺は何か？,
+白質,神経伝達において軸索を包み、興奮を高速で伝える部分は何か？,
+反射,意識や思考を伴わない神経反応を何というか？,
+辺縁皮質,感情や記憶に関与する脳の部分は何か？,
+末梢神経系,脳や脊髄から外部へ神経信号を伝える神経系は何か？,
+運動神経,筋肉や腺に神経信号を伝える神経は何か？,
+感覚神経,外部の刺激を受容器から脳に伝える神経は何か？,
+筋紡錘,筋肉に存在し、伸展を感知する感覚受容器は何か？,
+屈筋反射,刺激に応じて筋肉が収縮する反射は何か？,
+しつがい腱反射,膝蓋腱を叩くことで起こる反射は何か？,
+脊髄,脳と末梢神経をつなぐ中枢神経の一部は何か？,
+背根,脊髄において感覚神経が入る部分を何というか？,
+反射弓,反射が行われる神経回路を何というか？,
+腹根,脊髄において運動神経が出る部分を何というか？,
+アクチンフィラメント,筋肉内で細胞骨格を構成し、細胞収縮に関与するタンパク質は何か？,
+暗帯,筋肉の暗い帯状部分を何というか？,
+筋線維,筋収縮の単位となる筋細胞の繊維状構造を何というか？,
+筋肉,骨格筋や平滑筋を構成する主要な組織を何というか？,
+サルコメア,筋収縮の基本単位で、筋原線維内の規則的な構造を何というか？,
+ミオシンフィラメント,ATPを加水分解して力を発生させるタンパク質は何か？,
+明帯,筋肉の明るい帯状部分を何というか？,
+ATPアーゼ,ATPを分解してエネルギーを供給する酵素は何か？,
+解糖,糖を分解してエネルギーを得る過程を何というか？,
+筋収縮,筋肉が収縮する際のエネルギー供給や力の発生を何というか？,
+クレアチンリン酸,筋肉が短時間のエネルギー供給源として利用する化合物は何か？,
+かぎ刺激,特定の行動を引き起こす外部の刺激を何というか？,
+学習,経験に基づいて行動が変化することを何というか？,
+新口動物,原口が肛門になる特徴を持つ動物群を何というか？,
+フェロモン,同種個体間で化学信号を伝達する物質を何というか？,
+8の字ダンス,ミツバチが食料の方向を知らせる行動を何というか？,
+円形ダンス,ミツバチが食料の距離を知らせる行動を何というか？,
+慣れ,繰り返し刺激に慣れて反応が弱まる現象を何というか？,
+花粉,被子植物の雄性配偶子を含む構造を何というか？,
+花粉四分子,花粉形成過程で生じる4つの細胞の集まりを何というか？,
+重複受精,被子植物の受精過程で、胚乳と胚が同時に形成される現象を何というか？,
+胚のう,被子植物の胚珠内にある女性配偶体を何というか？,
+胚のう細胞,胚のう内に存在する細胞の総称は何か？,
+ABCモデル,花の発生過程を制御するモデルを何というか？,
+おしべ,花の雄性器官で花粉を生成する部分を何というか？,
+がく片,花を構成する緑色の葉状構造を何というか？,
+花弁,花の彩りや香りを持ち、虫媒花に誘引効果を持つ部分を何というか？,
+受精卵,受精後に胚発生が開始される細胞を何というか？,
+精細胞,重複受精で胚乳を形成する雄性配偶子は何か？,
+胚乳,受精後に栄養供給のために形成される構造は何か？,
+めしべ,花の雌性器官で胚珠を含む部分を何というか？,
+環境応答,外部環境に応じて植物が成長や発達を調節する現象を何というか？,
+屈性,植物が特定の刺激方向に対して成長する現象を何というか？,
+傾性,刺激の方向に依存しない植物の運動を何というか？,
+成長運動,植物が成長に伴い行う運動を何というか？,
+環境要因,植物の成長や運動に影響を与える外的要因は何か？,
+クリプトクロム,青色光を受容し、植物の成長や運動を調節するタンパク質は何か？,
+植物ホルモン,植物の成長や発達を調節する化学物質を何というか？,
+光受容体,植物が光を感知するために持つ光受容体の総称は何か？,
+フィトクロム,植物が赤色光と遠赤色光を感知するために使用する光受容体は何か？,
+フォトトロピン,青色光を受容し、光屈性を引き起こす光受容体は何か？,
+膨圧運動,植物が水分の吸収や喪失によって行う運動を何というか？,
+アブシシン酸,植物のストレス応答や気孔閉鎖を誘導する植物ホルモンは何か？,
+アミラーゼ,種子の発芽を促進するためにデンプンを分解する酵素は何か？,
+遠赤色光,植物が感知する赤外線に近い光は何か？,
+休眠,種子や芽が発芽や成長を一時的に停止する状態を何というか？,
+糊粉層,単子葉植物の胚乳中に含まれるデンプンを蓄える層は何か？,
+ジベレリン,種子の発芽を促進し、茎の伸長を促す植物ホルモンは何か？,
+赤色光,植物が最も効率的に光合成を行う光の波長は何か？,
+発芽,種子の休眠から発芽への転換を促進する外的条件は何か？,
+光発芽種子,光の有無で発芽の条件が決まる植物を何というか？,
+PFR型,フィトクロムが遠赤色光を吸収した際に形成される型は何か？,
+PR型,フィトクロムが赤色光を吸収した際に形成される型は何か？,
+基部,植物の葉や花が茎や枝に接続する部分を何というか？,
+オーキシン,植物の成長や伸長に関与する主要な植物ホルモンは何か？,
+極性移動,植物ホルモンの移動が特定の方向にのみ起こる現象を何というか？,
+頂芽優勢,植物の成長点が頂芽に集中し、側芽の成長を抑制する現象は何か？,
+光屈性,植物が光の方向に向かって成長する現象を何というか？,
+重力屈性,植物が重力に対して成長方向を調整する現象を何というか？,
+エチレン,果実の成熟や落果を促進する植物ホルモンは何か？,
+限界暗期,植物が花芽形成に必要とする最低限の暗期を何というか？,
+短日植物,短い日長で花芽を形成する植物を何というか？,
+長日植物,長い日長で花芽を形成する植物を何というか？,
+光中断,暗期を中断して短日植物の開花を妨げる方法を何というか？,
+フロリゲン,花芽形成を誘導する植物ホルモンは何か？,
+師管,光合成産物を植物体内で輸送する組織は何か？,
+落葉,植物の葉が老化して落ちる現象を何というか？,
+離層,葉が植物体から離れるために形成される構造は何か？,
+気孔,植物がガス交換や蒸散を行うための構造は何か？,
+細胞死,植物や動物の細胞が機能を停止し、自ら崩壊する現象を何というか？,
+`;
+const KEY="kagaku_kiso_stats_v1",XKEY="kagaku_kiso_extra_v1",CKEY="coins_v1";
+// 日ごとの記録(全クイズの合計)
+// ===== ミッション用の記録: 1回答ごとに、日付・教科ごとの回答数と正解数を残す =====
+// コインを一度だけ0に戻す(戻したあとは印が付き、二度とは戻りません)
+try{if(!localStorage.getItem("coins_reset_v2")){localStorage.setItem("coins_v1","0");localStorage.setItem("coins_reset_v2","1")}}catch(e){}
+function coinLog(d){try{if(!d)return;const k="coin_log_v1",l=JSON.parse(localStorage.getItem(k)||"{}"),t=new Date(Date.now()+10800000),y=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");l[y]=(l[y]||0)+d;const ks=Object.keys(l).sort();while(ks.length>70)delete l[ks.shift()];localStorage.setItem(k,JSON.stringify(l))}catch(e){}}
+function missionLog(id,ok){
+  try{
+    const p=n=>String(n).padStart(2,"0"),dk=d=>d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
+    const L=JSON.parse(localStorage.getItem("mission_log_v1"))||{},t=dk(new Date(Date.now()+10800000));
+    const r=L[t]||(L[t]={a:0,o:0,q:{}}),q=r.q[id]||(r.q[id]={a:0,o:0});
+    r.a++;q.a++;if(ok){r.o++;q.o++}
+    const old=new Date(Date.now()+10800000);old.setDate(old.getDate()-21);const lim=dk(old);
+    Object.keys(L).forEach(k=>{if(k<lim)delete L[k]});
+    localStorage.setItem("mission_log_v1",JSON.stringify(L));
+  }catch(e){}
+}
+function addDaily(ok){
+  const d=new Date(Date.now()+10800000),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const m=rd("daily_v1",{});
+  const r=m[k]||(m[k]={ans:0,ok:0});
+  r.ans++;if(ok)r.ok++;
+  wr("daily_v1",m);
+  missionLog(KEY,ok);
+}
+const WORDS=[];
+function parse(text){let n=0;text.split("\n").forEach(l=>{const a=l.indexOf(",");if(a<1)return;const b=l.indexOf(",",a+1);const names=l.slice(0,a).split("/").map(s=>s.trim()).filter(Boolean),j=(b>0?l.slice(a+1,b):l.slice(a+1)).trim(),y=b>0?l.slice(b+1).trim():"";if(names.length&&j){WORDS.push({e:names[0],names,j,y:y||"関連情報はまだ登録されていません。"});n++}});return n}
+parse(RAW);
+function rd(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let extra=rd(XKEY,"");if(typeof extra==="string"&&extra)parse(extra);
+let stats=rd(KEY,{ans:0,ok:0,rounds:0,w:{}});
+
+// コインの保存(0より下にはならない)
+function getCoins(){try{return Math.min(9999999,Math.max(0,parseInt(localStorage.getItem(CKEY))||0))}catch(e){return 0}}
+function setCoins(v){try{localStorage.setItem(CKEY,String(Math.min(9999999,v)))}catch(e){}}
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function show(id){["setup","quiz","result"].forEach(s=>$(s).classList.toggle("hide",s!==id))}
+// 同じ用語が別の解説で複数あっても、選択肢には1つしか出さない
+const uniqE=a=>{const t=new Set();return a.filter(x=>!t.has(x.e)&&t.add(x.e))};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let qs=[],idx=0,right=0,wrong=[],locked=false;
+
+function renderStats(){
+  $("stRate").textContent=stats.ans?Math.round(stats.ok/stats.ans*100)+"%":"-";
+  $("stAns").textContent=stats.ans;$("stRound").textContent=stats.rounds;
+  $("count").textContent="登録用語数: "+WORDS.length+"語"+(WORDS.length?"":"(用語を追加してください)");
+  const weak=Object.entries(stats.w).filter(([k,v])=>v.n>0).map(([k,v])=>({k,n:v.n,r:v.n/(v.c+v.n)})).sort((a,b)=>b.r-a.r||b.n-a.n).slice(0,5);
+  $("weak").innerHTML=weak.length?"<b>苦手な用語</b><ul>"+weak.map(x=>"<li>"+x.k+"(間違い"+x.n+"回)</li>").join("")+"</ul>":"";
+}
+renderStats();
+
+// 間違えた作品ほど出やすい、重みつきのランダム選び(重み1〜3倍)
+function pickWords(n){
+  return WORDS.map(w=>{
+    const r=stats.w[w.e]||{c:0,n:0};
+    const s=Math.max(0,r.n-0.5*r.c);
+    const wt=1+Math.min(s,4)*0.5;
+    return {w,k:Math.pow(Math.random(),1/wt)};
+  }).sort((a,b)=>b.k-a.k).slice(0,n).map(x=>x.w);
+}
+
+function start(list){
+  if(!WORDS.length)return;
+  qs=list?shuffle(list.slice()):shuffle(pickWords(Math.min(+$("num").value,WORDS.length)));
+  idx=0;right=0;wrong=[];show("quiz");ask();
+}
+function ask(){
+  locked=false;$("next").classList.add("hide");$("ety").classList.add("hide");
+  const w=qs[idx];
+  $("prog").textContent=(idx+1)+" / "+qs.length;$("score").textContent="正解 "+right;
+  $("barf").style.width=(idx/qs.length*100)+"%";
+  $("qtext").textContent=w.j;
+  const ch=shuffle([w,...uniqE(shuffle(WORDS.filter(x=>x!==w&&!x.names.some(n=>w.names.includes(n))))).slice(0,8)]);
+  const box=$("opts");box.innerHTML="";
+  ch.forEach(c=>{const b=document.createElement("button");b.className="opt";b.textContent=c.e;b.onclick=()=>pick(b,c===w,ch,w);box.appendChild(b)});
+}
+function effect(ok){
+  const fx=$("fx");fx.innerHTML="";const m=document.createElement("div");m.className="mark "+(ok?"o":"x");fx.appendChild(m);
+  setTimeout(()=>{if(fx.contains(m))fx.removeChild(m)},450);
+}
+function pick(btn,ok,ch,w){
+  if(locked)return;locked=true;
+  [...$("opts").children].forEach((b,i)=>{if(ch[i]===w)b.classList.add("ok")});
+  const rec=stats.w[w.e]||(stats.w[w.e]={c:0,n:0});
+  stats.ans++;effect(ok);addDaily(ok);
+  if(ok){right++;stats.ok++;rec.c++;$("score").textContent="正解 "+right;wr(KEY,stats);setTimeout(advance,500)}
+  else{
+    rec.n++;wrong.push(w);btn.classList.add("ng");wr(KEY,stats);
+    const ety=$("ety");ety.innerHTML="";const eb=document.createElement("b");eb.textContent="正解: "+w.names.join(" / ");ety.appendChild(eb);ety.appendChild(document.createElement("br"));ety.appendChild(document.createTextNode("関連情報: "+w.y));$("ety").classList.remove("hide");
+    $("next").textContent=idx===qs.length-1?"結果を見る":"次へ";$("next").classList.remove("hide");$("next").focus();
+  }
+}
+function advance(){idx++;idx<qs.length?ask():finish()}
+$("next").onclick=advance;
+
+// コインが飛び散る演出
+function burst(n){
+  for(let i=0;i<n;i++){
+    const c=document.createElement("span");c.className="coin cfly";
+    c.style.setProperty("--dx",(Math.random()*120-60)+"px");
+    c.style.setProperty("--dn",(40+Math.random()*60)+"px");
+    c.style.animationDelay=(Math.random()*.2)+"s";
+    document.body.appendChild(c);setTimeout(()=>c.remove(),1300);
+  }
+}
+
+// 結果画面のコイン表示(数字が増えていく)
+function showCoins(gain,real,total){
+  const num=$("coinNum");
+  $("coinline").className="coinline "+(gain>=0?"gain":"loss");
+  $("cdetail").textContent="正解 "+right+"問×5 − ミス "+wrong.length+"問×3 / 所持コイン "+total+(real!==gain?(gain>0?"(上限は9999999です)":"(0より下にはなりません)"):"");
+  const t0=performance.now();
+  (function step(t){const k=Math.min(1,(t-t0)/600),v=Math.round(gain*k);num.textContent=(v>0?"+":"")+v;if(k<1)requestAnimationFrame(step)})(t0);
+  if(gain>0)burst(Math.min(8,3+Math.floor(gain/20)));
+}
+
+function finish(){
+  stats.rounds++;wr(KEY,stats);renderStats();
+  show("result");$("barf").style.width="100%";
+  const p=Math.round(right/qs.length*100);
+  $("final").textContent=right+" / "+qs.length+"("+p+"%)";
+  $("msg").textContent=p>=90?"すばらしい!":p>=70?"いい調子です。":"間違えた用語を解説と一緒に復習しましょう。";
+  $("wrongBox").innerHTML=wrong.length?"<ul>"+wrong.map(w=>"<li><b>"+esc(w.names.join(" / "))+"</b> … "+esc(w.j)+"<br><span class='sub'>"+esc(w.y)+"</span></li>").join("")+"</ul>":"";
+  $("retry").classList.toggle("hide",!wrong.length);
+  // コイン: 正解1問+5、ミス1問−3
+  const gain=right*5-wrong.length*3,before=getCoins(),after=Math.min(9999999,Math.max(0,before+gain));
+  setCoins(after);coinLog(after-before);showCoins(gain,after-before,after);
+}
+$("start").onclick=()=>start();
+$("again").onclick=()=>{show("setup");renderStats()};
+$("retry").onclick=()=>start(wrong.slice());
+$("addBtn").onclick=()=>$("adder").classList.remove("hide");
+$("closeAdd").onclick=()=>$("adder").classList.add("hide");
+$("doAdd").onclick=()=>{const t=$("bulk").value;const n=parse(t);if(n){extra=(typeof extra==="string"?extra:"")+"\n"+t;wr(XKEY,extra)}$("bulk").value="";renderStats();alert(n+"件を追加しました")};
+</script>
+</body>
+</html>

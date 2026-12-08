@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ユーザー情報</title>
+<style>
+:root{--blue:#2d8cf0;--blue-dk:#1b5fc0;--navy:#17365f;--sky:#e3f3ff}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;color:var(--navy);background:var(--sky);line-height:1.6}
+
+/* 背景画像(ホームと同じ) */
+.bg{position:fixed;inset:0;z-index:-1;background:url("picture/background.png") center/cover no-repeat,linear-gradient(160deg,#b9e3ff 0%,#e9f6ff 55%,#fff 100%)}
+.bg::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.18)}
+
+/* 上のバー */
+.head{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 0}
+.back{display:inline-block;padding:7px 20px;background:rgba(255,255,255,.78);color:var(--navy);text-decoration:none;font-weight:700;border-left:6px solid var(--blue);box-shadow:0 4px 14px rgba(30,90,160,.2);backdrop-filter:blur(6px);transform:skewX(-8deg)}
+.back span,.ttl span{display:inline-block;transform:skewX(8deg)}
+.back:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.ttl{padding:8px 22px;background:rgba(45,140,240,.88);color:#fff;font-weight:700;letter-spacing:.06em;box-shadow:0 4px 14px rgba(30,90,160,.2);transform:skewX(-8deg)}
+
+main{max-width:760px;margin:0 auto;padding:14px 16px calc(210px + env(safe-area-inset-bottom))}
+
+/* ユーザーアイコン(左下、ユーザー名ボタンの上) */
+.avpanel{display:flex;align-items:center;gap:12px;margin-bottom:10px;padding:10px 12px;width:300px;max-width:100%;background:rgba(255,255,255,.92);border:2px solid #fff;border-left:8px solid var(--blue);border-radius:4px 14px 4px 14px;box-shadow:0 4px 16px rgba(30,90,160,.25);backdrop-filter:blur(4px)}
+.avbig{width:64px;height:64px;border-radius:50%;overflow:hidden;display:grid;place-items:center;flex:0 0 auto;color:#cfe8ff;
+  background:radial-gradient(circle at 35% 25%,#3f7fd0,var(--navy) 75%);border:3px solid #fff;box-shadow:0 0 0 2px var(--blue),0 3px 8px rgba(30,90,160,.3)}
+.avbig svg{width:62%;height:62%;fill:currentColor}
+.avbig img{width:100%;height:100%;object-fit:cover;display:block}
+.avside{min-width:0;flex:1}
+.avbtn{display:flex;gap:6px}
+.avbtn button{padding:7px 10px;font-size:.85rem}
+.avmsg{font-size:.72rem;color:#35557a;margin:5px 0 0;line-height:1.4}
+.avmsg.err{color:#b32}
+
+/* パネル(半透明) */
+.card{background:rgba(255,255,255,.72);border:2px solid rgba(255,255,255,.9);border-left:8px solid var(--blue);border-radius:4px 18px 4px 18px;padding:18px;margin-bottom:14px;box-shadow:0 4px 16px rgba(30,90,160,.18);backdrop-filter:blur(8px)}
+.card h2{margin:0 0 10px;font-size:1rem}
+
+/* プロフィール */
+.profile{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.lvbox{position:relative;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
+  background:conic-gradient(var(--blue) var(--p,0%),rgba(255,255,255,.75) 0);box-shadow:0 3px 8px rgba(30,90,160,.35)}
+.lvin{width:68px;height:68px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 25%,#3f7fd0,var(--navy) 70%);color:#fff;border:2px solid #fff;line-height:1}
+.lvin small{font-size:.65rem;letter-spacing:.14em;color:#bfe0ff;margin-bottom:2px}
+.lvin b{font-size:1.8rem;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.pinfo{flex:1 1 200px;min-width:0}
+.pname{font-size:1.6rem;font-weight:700;line-height:1.3;word-break:break-all}
+.next{font-size:.8rem;color:#35557a}
+.coinrow{display:flex;align-items:center;gap:8px;margin-top:6px}
+.coinimg{width:34px;height:34px;object-fit:contain;display:block}
+.coin{display:inline-block;width:30px;height:30px;border-radius:50%;position:relative;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffcf33 55%,#d99a00);border:2px solid #b87800;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.coin::after{content:"";position:absolute;inset:22%;border:1.5px solid rgba(150,95,0,.55);border-radius:50%}
+.coinrow b{font-size:1.6rem;font-variant-numeric:tabular-nums;letter-spacing:.05em}
+
+/* 総合成績 */
+.stat{display:flex;gap:22px;flex-wrap:wrap}
+.stat b{font-size:1.8rem;display:block;color:var(--blue-dk);line-height:1.3}
+.stat span{font-size:.85rem;color:#35557a}
+.gauge{height:10px;margin-top:12px;background:rgba(255,255,255,.75);border-radius:5px;overflow:hidden}
+.gauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),#5cc2ff)}
+
+/* 棒グラフ */
+.area{position:relative;height:180px;margin-top:26px}
+.line{position:absolute;left:0;right:0;border-top:1px dashed rgba(53,85,122,.35)}
+.line span{position:absolute;left:0;top:-10px;font-size:.7rem;color:#35557a;background:transparent}
+.cols{position:absolute;inset:0 0 0 38px;display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.val{font-size:.8rem;font-weight:700;margin-bottom:2px;white-space:nowrap}
+.bar{width:68%;max-width:56px;min-height:2px;background:linear-gradient(180deg,#5cc2ff,var(--blue-dk));border-radius:4px 4px 0 0;box-shadow:0 2px 6px rgba(30,90,160,.3);transition:height .5s ease-out}
+.col.today .bar{background:linear-gradient(180deg,#ffd75e,#e0a000)}
+.col.none .bar{background:rgba(53,85,122,.25);box-shadow:none}
+.labels{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:6px 0 0 38px;text-align:center;font-size:.8rem;font-weight:700}
+.labels small{display:block;font-weight:400;font-size:.7rem;color:#35557a}
+.note{font-size:.8rem;color:#35557a;margin:10px 0 0}
+@media (prefers-reduced-motion:reduce){.bar{transition:none}}
+
+/* 左下: 名前変更 */
+.rename{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:5;max-width:calc(100% - 32px)}
+button{font:inherit;cursor:pointer;font-weight:700;border-radius:12px;border:2px solid #fff;background:linear-gradient(160deg,#5cb2ff,var(--blue-dk));color:#fff;padding:10px 20px;box-shadow:0 0 0 2px var(--blue),0 4px 8px rgba(30,90,160,.3);transition:transform .15s}
+button:hover{transform:translateY(-2px)}
+button.ghost{background:rgba(255,255,255,.85);color:var(--blue-dk)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.namebox{display:none;margin-bottom:10px;padding:14px;width:300px;max-width:100%;background:rgba(255,255,255,.92);border:2px solid #fff;border-left:8px solid var(--blue);border-radius:4px 14px 4px 14px;box-shadow:0 4px 16px rgba(30,90,160,.25);backdrop-filter:blur(8px)}
+.namebox.open{display:block}
+.namebox label{display:block;font-weight:700;font-size:.9rem;margin-bottom:6px}
+.namebox input{width:100%;padding:9px;border:1px solid #bcd8f0;border-radius:8px;background:#fff;color:var(--navy);font:inherit}
+.namebox .btns{display:flex;gap:8px;margin-top:10px}
+.namebox .btns button{padding:8px 16px;flex:1}
+.namebox .sub{font-size:.75rem;color:#35557a;margin:4px 0 0}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<header class="head">
+  <a class="back" href="home.html"><span>‹ ホーム</span></a>
+  <div class="ttl"><span>ユーザー情報</span></div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="profile">
+      <div class="lvbox" id="lvbox"><div class="lvin"><small>LV</small><b id="lvNum">1</b></div></div>
+      <div class="pinfo">
+        <div class="pname" id="pname">ゲスト</div>
+        <div class="next" id="nextLv"></div>
+        <div class="coinrow">
+          <img class="coinimg" src="picture/coin.png" alt="コイン" onerror="this.outerHTML='<i class=coin></i>'">
+          <b id="coinTotal">00000</b>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>総合の正答率</h2>
+    <div class="stat">
+      <div><b id="stRate">-</b><span>正答率</span></div>
+      <div><b id="stAns">0</b><span>回答数</span></div>
+      <div><b id="stRound">0</b><span>プレイ回数</span></div>
+    </div>
+    <div class="gauge"><i id="gaugeFill"></i></div>
+  </section>
+
+  <section class="card">
+    <h2>日ごとの正答率(直近6日間)</h2>
+    <div class="area" id="area">
+      <div class="line" style="bottom:0"><span>0%</span></div>
+      <div class="line" style="bottom:50%"><span>50%</span></div>
+      <div class="line" style="bottom:100%"><span>100%</span></div>
+      <div class="cols" id="cols"></div>
+    </div>
+    <div class="labels" id="labels"></div>
+    <p class="note">すべてのクイズの合計です。解答のない日は灰色で表示されます。</p>
+  </section>
+</main>
+
+<!-- 左下: ユーザー名の変更 -->
+<div class="rename">
+  <div class="avpanel">
+    <div class="avbig" id="avbig"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.6-4.6 4-7 8.5-7s7.900 2.400 8.500 7z"/></svg></div>
+    <div class="avside">
+      <div class="avbtn">
+        <button type="button" id="avPick">アイコンを変更</button>
+      </div>
+      <input type="file" id="avFile" accept="image/*" hidden>
+      <p class="avmsg" id="avMsg">ホームとランキングに丸く表示されます。</p>
+    </div>
+  </div>
+  <div class="namebox" id="namebox">
+    <label for="nameInput">新しいユーザー名</label>
+    <input id="nameInput" type="text" maxlength="12" autocomplete="off">
+    <p class="sub">12文字まで。空にするとゲストに戻ります。</p>
+    <div class="btns">
+      <button id="nameSave">保存</button>
+      <button class="ghost" id="nameCancel">閉じる</button>
+    </div>
+  </div>
+  <button class="ghost" id="nameOpen">ユーザー名を変更</button>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const NAME_KEY="username_v1",DAILY_KEY="daily_v1",COIN_KEY="coins_v1";
+
+/* ---- ユーザーアイコン(自分で選んだ画像。この端末のブラウザに保存されます) ---- */
+const ICON_KEY="usericon_v1",ICON_S_KEY="usericon_s_v2";
+const AV_DEFAULT=$("avbig").innerHTML;
+function showIcon(){
+  const box=$("avbig");let u="";
+  try{u=localStorage.getItem(ICON_KEY)||""}catch(e){}
+  if(u){const im=new Image();im.alt="ユーザーアイコン";im.onload=()=>{box.textContent="";box.appendChild(im)};im.src=u}
+  else box.innerHTML=AV_DEFAULT;
+}
+function avMsg(t,err){const m=$("avMsg");m.textContent=t;m.classList.toggle("err",!!err)}
+function squareJpeg(im,size,q){
+  const c=document.createElement("canvas");c.width=c.height=size;const x=c.getContext("2d");
+  const s=Math.min(im.width,im.height),sx=(im.width-s)/2,sy=(im.height-s)/2;
+  x.fillStyle="#fff";x.fillRect(0,0,size,size);x.drawImage(im,sx,sy,s,s,0,0,size,size);
+  return c.toDataURL("image/jpeg",q);
+}
+$("avPick").onclick=()=>$("avFile").click();
+$("avFile").onchange=e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value="";
+  if(!f)return;
+  if(!/^image\//.test(f.type)){avMsg("画像ファイルを選んでください。",true);return}
+  if(f.size>15*1024*1024){avMsg("画像が大きすぎます(15MBまで)。",true);return}
+  const fr=new FileReader();
+  fr.onerror=()=>avMsg("画像を読み込めませんでした。",true);
+  fr.onload=()=>{
+    const im=new Image();
+    im.onerror=()=>avMsg("この画像は使えません。別の画像を選んでください。",true);
+    im.onload=()=>{
+      try{
+        localStorage.setItem(ICON_KEY,squareJpeg(im,192,.92));
+        localStorage.removeItem(ICON_S_KEY);   // ランキング用の画像は、次に同期するときに作り直す
+        showIcon();avMsg("アイコンを変更しました。",false);
+      }catch(err){avMsg("保存できませんでした(ブラウザの保存容量を確認してください)。",true)}
+    };
+    im.src=fr.result;
+  };
+  fr.readAsDataURL(f);
+};
+showIcon();
+
+/* ---- ユーザー名 ---- */
+function getName(){try{return localStorage.getItem(NAME_KEY)||"ゲスト"}catch(e){return "ゲスト"}}
+function showName(){$("pname").textContent=getName()}
+showName();
+
+const box=$("namebox"),input=$("nameInput");
+function openBox(){input.value=getName()==="ゲスト"?"":getName();box.classList.add("open");input.focus()}
+function closeBox(){box.classList.remove("open")}
+function saveName(){
+  const v=input.value.trim().slice(0,12);
+  try{if(v)localStorage.setItem(NAME_KEY,v);else localStorage.removeItem(NAME_KEY)}catch(e){}
+  showName();closeBox();
+}
+$("nameOpen").onclick=()=>box.classList.contains("open")?closeBox():openBox();
+$("nameSave").onclick=saveName;
+$("nameCancel").onclick=closeBox;
+input.addEventListener("keydown",e=>{if(e.key==="Enter")saveName();if(e.key==="Escape")closeBox()});
+
+/* ---- コイン(一度だけ0に戻す。戻したあとは印が付き、二度とは戻りません) ---- */
+try{if(!localStorage.getItem("coins_reset_v2")){localStorage.setItem("coins_v1","0");localStorage.setItem("coins_reset_v2","1")}}catch(e){}
+try{
+  const c=parseInt(localStorage.getItem(COIN_KEY))||0;
+  $("coinTotal").textContent=String(Math.min(9999999,Math.max(0,c))).padStart(7,"0");
+}catch(e){}
+
+/* ---- レベルの計算(ホームと同じ) ---- */
+// レベルの計算: Lv.1→2は LV_BASE 問、そこから1レベル上がるごとに必要な問題数が LV_GROW 問ずつ増える
+// (50, 60, 70, 80 ... 問)。数字を変えれば増え方を調整できます。
+const LV_BASE=50, LV_GROW=10;
+function levelOf(total){
+  let lv=1,rem=total,need=LV_BASE;
+  while(rem>=need&&lv<100000){rem-=need;lv++;need=LV_BASE+LV_GROW*(lv-1)}
+  return {lv:lv,inLv:rem,need:need};
+}
+
+/* ---- 総合成績(全クイズの合計) ---- */
+function readStats(k){
+  try{const s=JSON.parse(localStorage.getItem(k))||{};return {ans:s.ans||0,ok:s.ok||0,rounds:s.rounds||0}}
+  catch(e){return {ans:0,ok:0,rounds:0}}
+}
+(function(){
+  const list=["eitango_stats_v2","eitango2_stats_v1","eitango3_stats_v1","kobun_stats_v1","bungaku_stats_v1","hyoron_stats_v1","nihonshi_stats_v1","sekaishi_stats_v1","kagaku_muki_stats_v1","kagaku_yuki_stats_v1","kagaku_kiso_stats_v1","seibutsu_kiso_stats_v1","kanyouku_stats_v1","eijukugo_stats_v1"].map(readStats);
+  const sum=k=>list.reduce((s,x)=>s+x[k],0);
+  const ans=sum("ans"),ok=sum("ok"),rounds=sum("rounds");
+  const p=ans?Math.round(ok/ans*100):0;
+  $("stRate").textContent=ans?p+"%":"-";
+  $("stAns").textContent=ans;
+  $("stRound").textContent=rounds;
+  $("gaugeFill").style.width=p+"%";
+  const L=levelOf(ans);
+  $("lvNum").textContent=L.lv;
+  $("lvbox").style.setProperty("--p",L.inLv/L.need*100+"%");
+  $("nextLv").textContent="次のレベルまであと"+(L.need-L.inLv)+"問";
+})();
+
+/* ---- 日ごとの棒グラフ(直近6日) ---- */
+function dayKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+let daily={};
+try{daily=JSON.parse(localStorage.getItem(DAILY_KEY))||{}}catch(e){}
+const WD=["日","月","火","水","木","金","土"];
+const cols=$("cols"),labels=$("labels"),bars=[];
+for(let i=5;i>=0;i--){
+  const d=new Date(Date.now()+10800000);d.setDate(d.getDate()-i);
+  const r=daily[dayKey(d)]||{ans:0,ok:0};
+  const has=r.ans>0,p=has?Math.round(r.ok/r.ans*100):0;
+
+  const col=document.createElement("div");
+  col.className="col"+(i===0?" today":"")+(has?"":" none");
+  const val=document.createElement("div");val.className="val";val.textContent=has?p+"%":"-";
+  const bar=document.createElement("div");bar.className="bar";bar.style.height="0";
+  col.appendChild(val);col.appendChild(bar);cols.appendChild(col);
+  bars.push([bar,has?p:0]);
+
+  const lb=document.createElement("div");
+  lb.innerHTML=(d.getMonth()+1)+"/"+d.getDate()+"("+WD[d.getDay()]+")<small>"+(has?r.ans+"問":(i===0?"今日":"　"))+"</small>";
+  labels.appendChild(lb);
+}
+requestAnimationFrame(()=>requestAnimationFrame(()=>bars.forEach(([b,p])=>{b.style.height=p+"%"})));
+</script>
+<script src="bg.js"></script>
+</body>
+</html>

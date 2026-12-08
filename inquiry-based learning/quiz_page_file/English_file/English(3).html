@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英単語9択クイズ</title>
+<style>
+:root{--blue:#2d8cf0;--blue-dk:#1b5fc0;--navy:#17365f;--sky:#e3f3ff;--red:#e11d2e;--ok:#1f9d63;--ng:#d6453b;--okbg:rgba(220,250,234,.92);--ngbg:rgba(255,230,226,.94)}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;color:var(--navy);background:var(--sky);line-height:1.6}
+
+/* 背景画像(ホームと同じ) */
+.bg{position:fixed;inset:0;z-index:-1;background:url("picture/background.png") center/cover no-repeat,linear-gradient(160deg,#b9e3ff 0%,#e9f6ff 55%,#fff 100%)}
+.bg::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.18)}
+
+/* 上のバー */
+.head{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:0 auto;padding:14px 16px 0}
+.back{display:inline-block;padding:7px 20px;background:rgba(255,255,255,.78);color:var(--navy);text-decoration:none;font-weight:700;border-left:6px solid var(--blue);box-shadow:0 4px 14px rgba(30,90,160,.2);backdrop-filter:blur(6px);transform:skewX(-8deg)}
+.back span,.ttl span{display:inline-block;transform:skewX(8deg)}
+.back:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.ttl{padding:8px 22px;background:rgba(45,140,240,.88);color:#fff;font-weight:700;letter-spacing:.06em;box-shadow:0 4px 14px rgba(30,90,160,.2);transform:skewX(-8deg)}
+
+main{max-width:760px;margin:0 auto;padding:14px 16px 48px}
+
+/* パネル(半透明) ← .72 を小さくするともっと透ける */
+.card{background:rgba(255,255,255,.72);border:2px solid rgba(255,255,255,.9);border-left:8px solid var(--blue);border-radius:4px 18px 4px 18px;padding:18px;margin-bottom:14px;box-shadow:0 4px 16px rgba(30,90,160,.18);backdrop-filter:blur(8px)}
+label{display:block;margin:10px 0 4px;font-weight:700;font-size:.9rem}
+select,textarea{width:100%;padding:9px;border:1px solid #bcd8f0;border-radius:8px;background:rgba(255,255,255,.88);color:var(--navy);font:inherit}
+
+/* ボタン */
+button{font:inherit;cursor:pointer;font-weight:700;border-radius:12px;border:2px solid #fff;background:linear-gradient(160deg,#5cb2ff,var(--blue-dk));color:#fff;padding:10px 20px;margin-right:6px;box-shadow:0 0 0 2px var(--blue),0 4px 8px rgba(30,90,160,.3);transition:transform .15s}
+button:hover{transform:translateY(-2px)}
+button.ghost{background:rgba(255,255,255,.8);color:var(--blue-dk)}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+
+/* 問題 */
+.q{font-size:2.2rem;font-weight:700;text-align:center;margin:14px 0;padding:14px 10px;background:rgba(255,255,255,.6);border-top:3px solid var(--blue);border-bottom:3px solid var(--blue);word-break:break-word}
+
+/* 9択 */
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:420px){.opts{grid-template-columns:1fr}}
+.opt{margin:0;padding:14px 6px;text-align:center;color:var(--navy);background:rgba(255,255,255,.88);border:2px solid rgba(255,255,255,.95);border-left:6px solid var(--blue);border-radius:4px 14px 4px 14px;box-shadow:0 2px 6px rgba(30,90,160,.2)}
+.opt:hover{background:#fff}
+.opt.ok{background:var(--okbg);border-color:var(--ok)}
+.opt.ng{background:var(--ngbg);border-color:var(--ng)}
+
+/* 進み具合 */
+.meta{display:flex;justify-content:space-between;color:#35557a;font-weight:700;font-size:.85rem;margin-bottom:6px}
+.bar{height:8px;background:rgba(255,255,255,.75);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),#5cc2ff)}
+
+.big{font-size:2.2rem;font-weight:700;text-align:center;color:var(--blue-dk)}
+.ety{margin-top:14px;padding:12px;border-left:6px solid var(--ng);background:var(--ngbg);border-radius:4px 12px 4px 12px}
+.stat{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0}
+.stat b{font-size:1.5rem;display:block;color:var(--blue-dk)}
+li{margin:4px 0}.hide{display:none}.sub{color:#35557a;font-size:.85rem}
+
+/* ○と×のエフェクト */
+#fx{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:9}
+.mark{position:relative;width:42vmin;height:42vmin;animation:pop .4s ease-out forwards}
+.mark.o{border:3.2vmin solid var(--red);border-radius:50%}
+.mark.x::before,.mark.x::after{content:"";position:absolute;left:50%;top:-4%;width:3.6vmin;height:108%;margin-left:-1.8vmin;background:var(--blue);border-radius:2vmin;transform:rotate(45deg)}
+.mark.x::after{transform:rotate(-45deg)}
+@keyframes pop{0%{transform:scale(.1);opacity:0}35%{transform:scale(1.05);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.mark{animation:fade .4s forwards}@keyframes fade{0%,70%{opacity:1}100%{opacity:0}}}
+
+/* コイン */
+.coinline{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 2px;font-size:2.4rem;font-weight:700}
+.coin{display:inline-block;width:1.1em;height:1.1em;border-radius:50%;position:relative;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffcf33 55%,#d99a00);border:.06em solid #b87800;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.coin::after{content:"";position:absolute;inset:22%;border:.05em solid rgba(150,95,0,.55);border-radius:50%}
+.coinline.gain{color:#c98a00}
+.coinline.gain .coin{animation:spin 1s ease-out}
+.coinline.loss{color:var(--blue-dk);animation:shake .4s}
+@keyframes spin{from{transform:rotateY(0)}to{transform:rotateY(720deg)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.cdetail{text-align:center;color:#35557a;font-size:.9rem;margin-bottom:10px}
+.cfly{position:fixed;left:50%;top:38%;font-size:26px;pointer-events:none;z-index:9;animation:fly 1.3s ease-out forwards}
+@keyframes fly{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1}45%{transform:translate(calc(var(--dx)*.7),var(--up)) scale(1)}100%{transform:translate(var(--dx),var(--dn)) scale(.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.cfly{display:none}.coinline.gain .coin,.coinline.loss{animation:none}}
+/* コイン演出をひかえめに */
+.coinline{font-size:1.5rem}
+.coinline.gain .coin{animation:none}
+.coinline.loss{animation:none}
+.cfly{font-size:13px;animation:fly2 .9s ease-out forwards}
+@keyframes fly2{0%{transform:translate(0,0);opacity:0}20%{opacity:.7}100%{transform:translate(var(--dx),var(--dn));opacity:0}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<header class="head">
+  <a class="back" href="../../home.html"><span>‹ ホーム</span></a>
+  <div class="ttl"><span>英単語 9択クイズ</span></div>
+</header>
+
+<main>
+
+<section id="setup" class="card">
+  <b>これまでの成績</b>
+  <div class="stat"><div><b id="stRate">-</b>正答率</div><div><b id="stAns">0</b>回答数</div><div><b id="stRound">0</b>プレイ回数</div></div>
+  <div id="weak"></div>
+  <label for="dir">出題の向き</label>
+  <select id="dir"><option value="e2j">英語 → 日本語</option><option value="j2e">日本語 → 英語</option></select>
+  <label for="num">問題数</label>
+  <select id="num"><option>10</option><option>20</option><option>50</option><option value="9999">全部</option></select>
+  <p class="sub" id="count"></p>
+  <button id="start">スタート</button>
+  <button class="ghost" id="addBtn">単語を追加</button>
+</section>
+
+<section id="adder" class="card hide">
+  <b>単語を追加</b>
+  <p class="sub">1行に「英語,日本語,語源」の形で貼り付けます(語源は省略可)。例: abandon,捨てる,古フランス語で「支配に委ねる」</p>
+  <textarea id="bulk" rows="6"></textarea>
+  <p><button id="doAdd">追加</button><button class="ghost" id="closeAdd">閉じる</button></p>
+</section>
+
+<section id="quiz" class="card hide">
+  <div class="meta"><span id="prog"></span><span id="score"></span></div>
+  <div class="bar"><i id="barf" style="width:0"></i></div>
+  <div class="q" id="qtext"></div>
+  <div class="opts" id="opts"></div>
+  <div class="ety hide" id="ety"></div>
+  <p style="text-align:right"><button id="next" class="hide">次へ</button></p>
+</section>
+
+<section id="result" class="card hide">
+  <div class="big" id="final"></div>
+  <p id="msg" style="text-align:center"></p>
+  <div class="coinline" id="coinline"><span class="coin"></span><span id="coinNum">+0</span></div>
+  <div class="cdetail" id="cdetail"></div>
+  <div id="wrongBox"></div>
+  <button id="again">トップへ</button>
+  <button class="ghost" id="retry">間違えた問題だけやり直す</button>
+</section>
+</main>
+<div id="fx" aria-hidden="true"></div>
+
+<script>
+// ===== 単語データ「英語,日本語,語源」 ここに足せば増やせます =====
+const RAW=`
+supplement,補う,ラテン語supplementum（補充するもの）が語源。足りない部分を満たすものという意味。
+manipulate,操作する,ラテン語manus（手）に由来。手で巧みに扱うことから「操作する」へ。
+nourish,養う,ラテン語nutrire（養う・育てる）が語源。栄養を与えて成長させる意味。
+squeeze,しぼる,古英語系の語で、押しつぶす・圧迫する動きから「しぼる」へ。
+depict,描く,ラテン語depingere（描き出す）が語源。絵や言葉で表現すること。
+distract,そらす,ラテン語dis（離れて）＋trahere（引く）。注意を別の方向へ引き離すこと。
+disclose,暴露する,古フランス語系の語で、覆いを取り除いて開くことから「明らかにする」へ。
+enroll,入学する,巻物に名前を書き入れることに由来。名簿に登録する意味。
+nurture,育てる,ラテン語nutrire（養う）が語源。栄養や世話を与えて育てること。
+speculate,推測する,ラテン語speculari（観察する）が語源。よく観察して考えを巡らせること。
+prolong,延ばす,ラテン語pro（前へ・長く）＋longus（長い）。長さや期間をさらに延ばすこと。
+execute,処刑する,ラテン語exsequi（最後まで遂行する）が語源。計画を実行する意味から「処刑する」も表す。
+uncover,明らかにする,un（取り除く）＋cover（覆う）。覆いを取って隠れていたものを明らかにすること。
+tremble,震える,ラテン語tremere（震える）が語源。恐怖や寒さなどで小刻みに揺れること。
+seize,つかむ,古フランス語 saisir（取り押さえる）が語源。物や機会をしっかりつかむこと。
+abolish,廃止する,ラテン語abolere（消し去る）が語源。制度や慣習をなくすこと。
+scold,しかる,古ノルド語系の語に由来するとされる。厳しく叱責する意味。
+attain,達成する,ラテン語attingere（到達する）が語源。目標や水準に届くこと。
+utter,発する,古英語ūtera（外側の）に由来する説がある。内にある考えを外へ出して言うこと。
+flee,逃げる,古英語flēon（逃げる）が語源。危険な場所から急いで離れること。
+offending,怒らせる,ラテン語offendere（ぶつかる・害する）が語源。相手の感情を害すること。
+confess,告白する,ラテン語confiteri（公に認める）が語源。隠していたことや事実を認めて話すこと。
+postpone,延期する,ラテン語post（後に）＋ponere（置く）。予定を後ろに置くこと。
+drift,漂う,古英語drīfan（押し流す）に関係する語。流れに任せて移動すること。
+weave,織る,古英語wefan（織る）が語源。糸を交差させて布を作ること。
+install,備えつける,ラテン語installare（地位に就かせる）に由来。所定の場所に据え付ける意味へ。
+twist,ねじ曲げる,古英語twist（より合わせたもの）に由来。ひねったり曲げたりすること。
+extract,取り出す,ラテン語ex（外へ）＋trahere（引く）。中から引き出すこと。
+bump,ぶつかる,擬音語に由来すると考えられる。物が当たるときの衝撃を表す語。
+despise,軽蔑する,ラテン語despicere（見下す）が語源。相手を低く見ること。
+tolerate,我慢する,ラテン語tolerare（耐える）が語源。不快なことを受け入れて耐えること。
+boast,自慢する,古ノルド語系の語に由来するとされる。自分の能力や所有物を誇って話すこと。
+flourishing,栄えている,ラテン語florere（花を咲かせる）が語源。花が咲くように勢いよく発展していること。
+disregard,無視する,dis（否定）＋regard（注意を向ける）。注意を払わないこと。
+tease,からかう,古英語tǣsan（引き裂く・毛をほぐす）に由来。相手をしつこく刺激する意味へ。
+reinforce,強める,re（再び）＋inforce（力を加える）。力や支えを加えてさらに強くすること。
+strive,努力する,古フランス語 estriver（争う・努力する）に由来。目標に向かって力を尽くすこと。
+coordinate,合わせる,ラテン語co（共に）＋ordinare（整える）。複数のものを同じ秩序に整えること。
+yawn,あくびをする,古英語gianian（口を大きく開ける）が語源。口を開けてあくびをすること。
+hug,抱きしめる,語源ははっきりしない。腕で相手を包むように抱くこと。
+combat,戦う,ラテン語com（共に）＋battuere（打つ）に由来。互いに打ち合うことから「戦う」へ。
+knit,編む,古英語cnyttan（結びつける）が語源。糸を輪にしてつなぎ合わせること。
+fatigue,疲労,フランス語fatiguer（疲れさせる）に由来。力を使い果たした状態。
+fame,名声,ラテン語fama（評判・うわさ）が語源。人々の間に広まった評判。
+mess,めちゃくちゃ,古フランス語mes（食事）に由来。食べ物が散らかった状態から、混乱した状態へ。
+dignity,尊厳,ラテン語dignitas（価値・ふさわしさ）が語源。人や物が持つ価値や品位。
+canal,運河,ラテン語canalis（管・水路）が語源。水を通す人工の水路。
+drought,干ばつ,古英語drūgath（乾燥）に関係する語。雨が少なく土地が乾くこと。
+despair,絶望,ラテン語desperare（希望を失う）が語源。希望がなくなった状態。
+interval,間隔,ラテン語inter（間に）＋vallum（壁・仕切り）。物と物の間にある距離や時間。
+luggage,荷物,lug（引きずる）に関係する語とされる。運んだり持ち歩いたりする荷物。
+behalf,代表して,古英語be healfe（～の側に）に由来。誰かの側に立つことから「～を代表して」へ。
+impulse,衝動,ラテン語impellere（押し動かす）が語源。心を内側から押し動かす力。
+debris,破片,フランス語débris（崩れたもの）が語源。壊れた後に残る破片や残骸。
+beast,野獣,ラテン語bestia（動物・獣）が語源。人間以外の動物、特に野獣。
+superstition,迷信,ラテン語superstitioに由来。合理的な根拠のない信仰や考え。
+illusion,幻想、錯覚,ラテン語illudere（あざむく）が語源。実際とは異なるものを本当のように感じること。
+thread,糸,古英語thrǣd（糸）が語源。細長くより合わせた繊維。
+intake,摂取量,in（中へ）＋take（取る）。体や組織の中に取り入れる量。
+feast,宴会,ラテン語festum（祝祭）に由来。祝いの場で食事を楽しむこと。
+transition,移り変わり,ラテン語trans（越えて）＋ire（行く）。ある状態から別の状態へ移ること。
+misery,悲惨さ,ラテン語miser（惨めな）が語源。苦しみや不幸に満ちた状態。
+radiation,放射線,ラテン語radius（光線・車輪のスポーク）が語源。中心から外へ広がる放射。
+log,丸太,古ノルド語lag（切り倒した木）に由来。木を切った丸太。
+consensus,合意,ラテン語consentire（同じ考えを持つ）が語源。複数の人が同じ意見に達すること。
+deed,行い,古英語dǣd（行為）が語源。実際に行ったこと。
+proverb,ことわざ,ラテン語proverbium（ことわざ）が語源。広く伝えられてきた短い教訓。
+compliment,ほめ言葉,フランス語complimentに由来。相手への敬意や称賛を言葉で示すこと。
+flame,炎,ラテン語flamma（炎）が語源。燃えている火の先端部分。
+anniversary,記念日,ラテン語annus（年）＋vertere（回る）に由来。毎年巡ってくる日。
+conscience,良心,ラテン語conscientia（共に知る・自覚）が語源。自分の行いを内面で判断する心。
+expedition,探検,ラテン語expeditio（出発・遠征）が語源。目的を持って遠くへ出かけること。
+offspring,子孫,古英語ofspring（生まれ出たもの）に由来。親から生まれた子や子孫。
+allowance,こづかい,allow（認める）に由来。認められて与えられる一定の金額や量。
+headline,大見出し,head（頭）＋line（行）。文章の先頭に置く目立つ見出し。
+treaty,条約,古フランス語traité（取り決め）に由来。国などの間で結ぶ正式な取り決め。
+monument,記念碑,ラテン語monere（思い出させる）が語源。出来事や人物を記憶に残すもの。
+worm,虫,古英語wyrm（蛇・虫）が語源。細長く足のない生き物を指す語。
+remedy,治療法,ラテン語remedium（治療・対処法）が語源。問題や病気を改善する手段。
+encyclopedia,百科事典,ギリシャ語enkyklios paideia（総合的な教育）に由来。幅広い知識をまとめた書物。
+glimpse,ちらり,語源は不確かな部分がある。短い時間だけ見えることから「ちらりと見る」へ。
+personnel,職員,フランス語personnel（個人に関する）に由来。組織で働く人々。
+triumph,勝利,ラテン語triumphus（凱旋式）が語源。大きな成功や勝利を祝うこと。
+arithmetic,算数,ギリシャ語arithmos（数）が語源。数を扱う学問。
+self-esteem,自尊心,self（自分）＋esteem（評価）。自分自身を価値ある存在として評価すること。
+microbe,微生物,ギリシャ語mikros（小さい）＋bios（生命）。小さな生物。
+odds,可能性,古ノルド語oddi（三角形の先端）に由来する説がある。賭けの条件や勝敗の見込みを表す。
+chaos,混沌,ギリシャ語khaos（大きく開いた空間・深淵）が語源。秩序がなく混乱した状態。
+destiny,運命,ラテン語destinare（定める）に由来。あらかじめ定められたと考えられる人生の行方。
+diameter,直径,ギリシャ語dia（横切って）＋metron（測定）。円の中心を通って両端を結ぶ長さ。
+lottery,宝くじ,イタリア語lotto（くじ・運）に由来。くじによって当たりを決める仕組み。
+souvenir,みやげ物,フランス語souvenir（思い出す）が語源。旅行などの思い出として持ち帰る品。
+trail,小道,古フランス語trailler（引きずる）に由来。人や動物が通ってできた跡や道。
+ratio,比率,ラテン語ratio（計算・理性）が語源。数量同士の関係を計算で表したもの。
+sword,剣,古英語sweord（剣）が語源。古くから使われてきた刃物を表す語。
+whistle,笛,擬音語に由来。息を吹いて高い音を出すこと。
+sentiment,感情,ラテン語sentire（感じる）が語源。心で感じる気持ちや考え。
+chore,雑用,語源には諸説ある。日常的に繰り返し行う仕事や家事を指す。
+courtesy,礼儀,古フランス語corteisie（宮廷風の礼儀）が語源。宮廷で求められた丁寧な振る舞い。
+mayor,市長,ラテン語maior（より大きい・年長の）が語源。共同体の長を指す語。
+surveillance,監視、見張り,フランス語surveiller（上から見守る）が語源。注意深く見張ること。
+trash,ごみ,中英語系の語で、価値のないもの・不要なものを指した。
+prestige,名声,ラテン語praestigiae（目くらまし・幻惑）に由来。人を引きつける威信や評判へ。
+headquarters,本部、本社,head（中心）＋quarters（拠点）。組織の中心となる場所。
+wilderness,荒野,wild（野生の）＋-ness（状態）。人の手があまり入っていない自然の状態。
+orbit,軌道,ラテン語orbita（車輪の跡）が語源。天体などが通る決まった道筋。
+bias,偏見,古フランス語biais（斜め）が語源。まっすぐでない方向から、判断の偏りへ。
+republic,共和国,ラテン語res publica（公共の事柄）が語源。公共の政治を行う国家。
+bargain,掘り出し物,古フランス語 bargaignier（交渉する）に由来。交渉して得た有利な取引や品物。
+domain,領域,ラテン語dominium（所有権・支配権）が語源。支配や管理が及ぶ範囲。
+fragment,破片,ラテン語frangere（壊す）が語源。壊れてできた小さな部分。
+galaxy,星雲,ギリシャ語galaxias（乳のような）が語源。天の川が乳白色に見えることに由来。
+lap,ひざ,古英語læppa（衣服の垂れた部分）に由来。座ったときに物を載せる太ももの上の部分。
+deadline,締め切り,もとは刑務所などの境界線を指した語。越えてはならない線から、最終期限の意味へ。
+bullet,弾丸,フランス語boulette（小さな球）が語源。丸い弾を指したことに由来。
+pedestrian,歩行者,ラテン語pes（足）が語源。足で歩く人。
+wit,機知,古英語witan（知る）に由来。知識や理解力から、機転の利いた知性へ。
+nuisance,迷惑,古フランス語nuire（害を与える）が語源。人に害や不快感を与えるもの。
+criteria,基準,ギリシャ語kriterion（判断の基準）が語源。criterionの複数形。
+hardship,苦難,hard（厳しい）＋ship（状態）。厳しい状況や苦しい状態。
+glory,栄光,ラテン語gloria（名声・栄誉）が語源。人々から称賛される輝かしい名誉。
+pavement,歩道,ラテン語pavimentum（舗装された床）が語源。舗装された道や歩道。
+navy,海軍,ラテン語navis（船）が語源。船を中心とする軍隊。
+script,台本,ラテン語scribere（書く）が語源。書かれた文章や原稿。
+pension,年金,ラテン語pensio（支払い）が語源。定期的に支払われるお金。
+province,州,ラテン語provincia（属州・管轄区域）が語源。中央政府の外側にある行政区域。
+surplus,余剰,ラテン語super（上に・余分に）＋plus（より多く）。必要量を超えた分。
+moisture,水分,古フランス語moiste（湿った）に由来。湿り気や水分。
+patch,あて布,古英語pæcc（布切れ）に由来。穴や傷を覆う小さな布。
+altitude,高度、標高,ラテン語altus（高い）が語源。地面や基準点からの高さ。
+thermometer,温度計,ギリシャ語thermo（熱）＋metron（測定）。熱の度合いを測る器具。
+tuition,授業料,ラテン語tueri（見守る・教える）に由来。教育を受けるための費用。
+troop,軍隊,フランス語troupe（集団）が語源。まとまった人数の集団や兵士。
+primate,霊長類,ラテン語primus（第一の）が語源。分類上、比較的高い位置に置かれた哺乳類の一群。
+flaw,欠陥,語源は不確かな部分がある。物にある傷や欠点を指す。
+nephew,甥,ラテン語nepos（孫・甥）が語源。兄弟姉妹の息子。
+garment,衣服、衣類,古フランス語garnement（装備・衣服）に由来。身に着けるもの。
+diagnosis,診断,ギリシャ語dia（詳しく）＋gnosis（知識）。詳しく調べて判断すること。
+commerce,商業,ラテン語commercium（取引）が語源。商品やサービスを売買する活動。
+antiquity,古代、古物,ラテン語antiquus（古い）が語源。古い時代や古い品物。
+fraction,ほんの一部,ラテン語frangere（壊す）が語源。全体を分けた一部分。
+irony,皮肉,ギリシャ語eironeia（控えめに言うこと）に由来。表面の言葉と本当の意味が食い違う表現。
+nightmare,悪夢,night（夜）＋mare（悪夢をもたらす霊）。夜に見る恐ろしい夢。
+defect,欠陥,ラテン語deficere（不足する・失敗する）が語源。必要なものが欠けている状態。
+certificate,証明書,ラテン語certus（確かな）＋facere（作る）。事実を確かなものとして証明する書類。
+decay,腐敗,古フランス語decair（衰える）に由来。徐々に弱まり、崩れていくこと。
+erosion,浸食,ラテン語erodere（少しずつかじる）が語源。水や風などが表面を削ること。
+recipe,秘けつ,ラテン語recipere（受け取る）が語源。もとは処方箋の冒頭に書かれた「受け取れ」の指示。
+skeleton,骨格,ギリシャ語skeletos（干からびた）が語源。肉がなくなった骨の姿から骨格を指す。
+grace,優雅さ,ラテン語gratia（好意・恵み）が語源。神の恵みや人の上品な振る舞い。
+landmark,名所,land（土地）＋mark（目印）。土地の中で目印となる場所。
+dementia,認知症,ラテン語de（離れて）＋mens（心・精神）。心の働きが損なわれる状態を表す語。
+flesh,肉,古英語flǣsc（肉）が語源。身体を構成する肉の部分。
+collision,衝突、対立,ラテン語collidere（互いにぶつかる）が語源。物同士や意見同士がぶつかること。
+hazard,危険なもの,古フランス語hasard（偶然・賭け）に由来。予測できない危険や偶然の出来事。
+tomb,墓,ギリシャ語tymbos（墓）が語源。遺体を納める場所。
+injection,注射,ラテン語in（中へ）＋iacere（投げる）。液体などを中へ入れること。
+breakthrough,飛躍的進歩,break（破る）＋through（通り抜けて）。障害を突破して前進すること。
+leather,革,古英語lether（革）が語源。動物の皮を加工した素材。
+jewelry,宝石,古フランス語jouel（宝飾品）に由来。装飾として身に着ける品。
+cue,合図,フランス語queue（尾）に由来する説がある。次の行動を促す手がかりや合図。
+ambulance,救急車,ラテン語ambulare（歩く・移動する）が語源。移動式の医療施設を指したことに由来。
+estate,不動産,ラテン語status（状態・立場）に由来。所有する土地や財産。
+commodity,商品,ラテン語commoditas（便利さ・適した状態）が語源。売買される品物。
+departure,出発,ラテン語dis（離れて）＋partire（分ける・離れる）。ある場所から離れること。
+phase,段階,ギリシャ語phasis（現れ・様相）が語源。物事が示す一つの状態や段階。
+thief,泥棒,古英語thēof（盗人）が語源。他人の物を盗む人。
+saint,聖,ラテン語sanctus（神聖な）が語源。宗教上、聖なる人物を指す。
+sculpture,彫刻,ラテン語sculpere（彫る）が語源。素材を削ったり形作ったりする芸術。
+grief,悲しみ,古フランス語gref（重い・苦しい）に由来。心に重くのしかかる悲しみ。
+lane,車線,古英語lanu（細い道）が語源。道路の中の細長い通行区分。
+predator,捕食動物,ラテン語praedari（略奪する）が語源。他の生物を捕らえて食べる動物。
+fluid,流体,ラテン語fluere（流れる）が語源。流れる性質を持つ液体や気体。
+incentive,はげみ,ラテン語incentivus（刺激する）が語源。人の行動を促す刺激や動機。
+bride,花嫁,古英語brȳd（花嫁）が語源。結婚する女性を指す古い語。
+intervention,介入,ラテン語inter（間に）＋venire（来る）。物事の間に入って働きかけること。
+margin,差,ラテン語margo（縁・端）が語源。端の部分から、余白や差の意味へ。
+biography,伝記,ギリシャ語bios（生命）＋graphia（記述）。人の生涯を書いたもの。
+consent,同意,ラテン語consentire（同じ気持ちになる）が語源。意見や考えが一致すること。
+volcano,火山,イタリア語から広まった語。ローマ神話の火の神Vulcanに由来する。
+rebel,反逆者,ラテン語rebellare（再び戦う）が語源。権力や支配に逆らう人。
+metaphor,比喩,ギリシャ語meta（越えて）＋pherein（運ぶ）。意味を別のものへ移して表現すること。
+legislation,法律,ラテン語lex（法律）に由来。法律を作ること、またはその法律。
+lightning,雷,古英語lihting（光を放つこと）に由来。空に一瞬現れる強い光。
+pesticide,殺虫剤,ラテン語pestis（害・疫病）＋caedere（殺す）。害虫などを駆除する薬剤。
+column,コラム,ラテン語columna（柱）が語源。柱状のものから、新聞などの縦長の文章欄へ。
+rumor,うわさ,ラテン語rumor（うわさ・評判）が語源。人々の間に広まる未確認の話。
+dust,ほこり,古英語dust（ほこり）が語源。細かい粒状の汚れ。
+dialogue,対話,ギリシャ語dia（通して）＋logos（言葉）。言葉を交わすこと。
+kindergarten,幼稚園,ドイツ語でKinder（子ども）＋Garten（庭）。子どもが育つ庭という考えから。
+diabetes,糖尿病,ギリシャ語diabainein（通り抜ける）に由来。古代の医学用語から病名となった。
+obesity,肥満,ラテン語obesus（太りすぎた）が語源。体に脂肪が過剰に蓄積した状態。
+patent,特許,ラテン語patere（開いている）が語源。公に示された権利や特許。
+chapter,章,ラテン語capitulum（小さな頭）が語源。文章を区切った一まとまり。
+palace,宮殿,ラテン語palatium（パラティーノの丘）に由来。ローマ皇帝の宮殿があった場所から。
+laundry,洗濯,ラテン語lavare（洗う）に由来。洗濯物や洗濯をする場所。
+ward,病棟,古英語weard（守る人・保護）に由来。保護や管理を受ける区域。
+outbreak,ぼっ発,out（外へ）＋break（破れる）。抑えられていたものが急に表面化すること。
+equation,方程式,ラテン語aequare（等しくする）が語源。左右が等しい関係を表す式。
+archaeologist,考古学者,ギリシャ語archaios（古代の）＋logos（学問）。古代の遺物や文化を研究する人。
+corruption,腐敗,ラテン語corrumpere（完全に壊す・堕落させる）が語源。組織や道徳が損なわれること。
+germ,細菌,ラテン語germen（芽・新しい生命）が語源。もとは芽や発生のもとを指し、微生物の意味にもなった。
+revenue,収入,古フランス語revenue（戻ってくるもの）が語源。定期的に入ってくるお金。
+spouse,配偶者,ラテン語spondere（誓約する）に由来。結婚の誓いを交わした相手。
+epidemic,流行,ギリシャ語epi（上に・広く）＋demos（人々）。人々の間に広く広がる病気。
+mortality,死亡,ラテン語mors（死）が語源。人が死ぬこと、または死亡率。
+syndrome,症候群,ギリシャ語syn（共に）＋dromos（走る・進む）。複数の症状が一緒に現れる状態。
+retail,小売り,古フランス語retaillier（切り分ける）が語源。商品を小分けにして販売すること。
+dose,量,ギリシャ語dosis（与えること・一回分）が語源。薬などを一度に与える量。
+beverage,飲み物,古フランス語bevrage（飲み物）が語源。飲むための液体。
+metabolism,新陳代謝,ギリシャ語meta（変化）＋ballein（投げる）。物質が変化して入れ替わる働き。
+hybrid,交配種,ラテン語hybrida（異なる種類の交配で生まれたもの）が語源。異なる種類を組み合わせたもの。
+scent,香り,ラテン語sentire（感じる）に由来する説がある。鼻で感じ取る香り。
+inflammation,炎症,ラテン語inflammare（火をつける）が語源。体が燃えるように赤く腫れる状態。
+pill,薬,ラテン語pilula（小さな球）が語源。丸い形の小さな薬。
+grave,重大な,ラテン語gravis（重い）が語源。重く深刻なことから「重大な」へ。
+fertile,肥えた,ラテン語ferre（生み出す・運ぶ）に由来。作物や子孫を豊かに生み出す力があること。
+hostile,反感を持つ,ラテン語hostis（敵）が語源。敵のような態度を取ること。
+indispensable,不可欠な,in（否定）＋dispensable（なくてもよい）。取り除くことができないほど必要なもの。
+oriented,志向の,ラテン語oriens（東・昇る方向）が語源。向きを定めることから、特定の方向や目的を重視する意味へ。
+splendid,すばらしい,ラテン語splendere（輝く）が語源。光り輝くほど立派なこと。
+competent,有能な,ラテン語competere（ふさわしい・能力がある）が語源。必要な能力を備えていること。
+supreme,最高の,ラテン語supremus（最も高い）が語源。地位や程度が最も上であること。
+straightforward,わかりやすい,straight（まっすぐ）＋forward（前へ）。曲がりくねらず、率直で理解しやすいこと。
+sacred,聖,ラテン語sacer（神聖な）が語源。神や宗教に関わり、特別に尊いもの。
+bold,大胆な,古英語beald（勇敢な）が語源。恐れずに行動すること。
+uneasy,不安な,un（否定）＋easy（安心した）。心が落ち着かず、安心できない状態。
+neat,きちんとした,語源には諸説ある。整っていて、乱れや汚れがない状態。
+shallow,浅い,古英語sceald（浅い）が語源。深さが十分でないこと。
+fake,偽物の,語源ははっきりしない。偽造品や本物ではないものを表す語。
+superficial,表面的な,ラテン語superficies（表面）が語源。表面だけに関わり、深い部分に及ばないこと。
+absurd,ばかげた,ラテン語absurdus（調子外れの・不合理な）が語源。道理に合わないこと。
+fragile,壊れやすい,ラテン語frangere（壊す）が語源。簡単に壊れてしまう性質。
+respectable,ちゃんとした,ラテン語respectare（振り返って見る・重んじる）に由来。尊敬に値すること。
+magnificent,すばらしい,ラテン語magnus（大きい）＋facere（作る・行う）。規模や見事さが大きいこと。
+infinite,無限の,ラテン語in（否定）＋finis（限界・終わり）。終わりや限界がないこと。
+comprehensive,包括的な,ラテン語comprehendere（まとめてつかむ）が語源。全体を広く含んでいること。
+steep,険しい,古英語stēap（高くそびえた）が語源。急な斜面や傾きが大きいこと。
+gross,総,ラテン語grossus（大きい・粗い）が語源。細かく差し引く前の全体量を表す。
+subsequent,次に起こる,ラテン語subsequi（後に続く）が語源。ある出来事の後に続いて起こること。
+sincere,心からの,ラテン語sincerus（純粋な・混じりけのない）が語源。偽りや混じりけがないこと。
+toxic,有毒な,ギリシャ語toxikon（毒）が語源。毒を持つ、または有害な性質。
+neutral,中立の,ラテン語neuter（どちらでもない）が語源。どちらの側にも属さないこと。
+diligent,勤勉な,ラテン語diligere（大切にする・熱心に取り組む）に由来。注意深く努力を続けること。
+sore,痛い,古英語sār（痛み・傷）が語源。体に痛みや傷がある状態。
+contaminated,汚染された,ラテン語contaminare（汚す・混ぜて損なう）が語源。有害なものが混ざった状態。
+ambiguous,あいまいな,ラテン語ambi（両方）＋agere（動かす）に由来。複数の意味に取れること。
+oral,口述の,ラテン語os（口）の語幹or-が語源。口に関係すること。
+restless,落ち着かない,rest（休息）＋less（ない）。休むことができず、じっとしていられない状態。
+rotten,腐った,古英語rotian（腐る）が語源。腐敗して傷んだ状態。
+vigorous,精力的な,ラテン語vigor（活力）が語源。生命力や活動する力が強いこと。
+immense,莫大な,ラテン語in（否定）＋mensus（測られた）。測りきれないほど大きいこと。
+metropolitan,大都市の,ギリシャ語meter（母）＋polis（都市）。もとは中心となる母都市を指し、大都市の意味へ。
+punctual,時間をきっちり守る,ラテン語punctum（点）が語源。決められた時点に正確に合わせること。
+solitary,孤独な,ラテン語solus（ひとりの）が語源。ひとりでいる状態。
+collective,集団,ラテン語colligere（集める）が語源。個々のものを集めて一つにしたもの。
+diplomatic,外交の,ギリシャ語diploma（折りたたんだ文書）が語源。公的な文書を扱うことから外交に関係する意味へ。
+nasty,不快な,語源には諸説ある。汚らしい、嫌な感じを与えること。
+helpless,無力な,help（助ける力）＋less（ない）。自分では対処できず、助けが必要な状態。
+explicit,明確な、はっきりした,ラテン語explicare（広げて説明する）が語源。内容を広げて明らかにすること。
+bankrupt,破産した,イタリア語banca rotta（壊れたベンチ）に由来。商人の台が壊されたという古い表現から破産へ。
+eternal,永遠の,ラテン語aeternus（永遠の）が語源。時間の終わりがないこと。
+sole,唯一の,ラテン語solus（ひとりの・ただ一つの）が語源。他に同じものがないこと。
+sour,すっぱい,古英語sūr（すっぱい）が語源。酸味のある味。
+notable,注目すべき,ラテン語notare（印をつける）が語源。印をつけるほど目立つこと。
+affluent,裕福な,ラテン語affluere（流れ込む）が語源。富が流れ込むことから、豊かな状態へ。
+naked,裸の,古英語nacod（裸の）が語源。衣服や覆いがない状態。
+vocal,発声,ラテン語vox（声）が語源。声や発声に関係すること。
+feminine,女性の,ラテン語femina（女性）が語源。女性に関係する性質。
+vacant,空いている,ラテン語vacare（空である）が語源。中に何もなく、使用されていない状態。
+exotic,外来の,ギリシャ語exotikos（外側の・外国の）が語源。外国から来た珍しいもの。
+rigid,厳格な,ラテン語rigere（硬直する）が語源。硬く曲がらないことから、考え方などが厳格な意味へ。
+humid,蒸し暑い,ラテン語humidus（湿った）が語源。水分を多く含んだ状態。
+outstanding,傑出した,out（外に）＋standing（立っている）。周囲から抜きん出て目立つこと。
+addicted,中毒である,ラテン語addicere（引き渡す・縛りつける）に由来。何かに強く支配されている状態。
+vulnerable,受けやすい,ラテン語vulnus（傷）が語源。傷つきやすいことから、影響や攻撃を受けやすい意味へ。
+spontaneous,自然に起こる,ラテン語sponte（自発的に）が語源。外から強制されず自然に起こること。
+greedy,貪欲な,古英語grǣdig（欲深い）が語源。必要以上に多くを欲しがること。
+trivial,ささいな,ラテン語trivialis（ありふれた）が語源。どこにでもあるような、重要でないこと。
+per capita,一人当たりの,ラテン語per（～につき）＋capita（頭・人々）。人数で割った一人分を表す。
+inherent,元から伴う,ラテン語inhaerere（中にくっついている）が語源。もともと備わっている性質。
+promising,前途有望な,promise（約束・見込み）に由来。将来よい結果をもたらしそうなこと。
+physiological,生理的な,ギリシャ語physis（自然）＋logos（学問）。生物の自然な働きに関すること。
+clinical,臨床,ギリシャ語kline（ベッド）が語源。病床で患者を診察することに由来。
+chronic,慢性の,ギリシャ語chronos（時間）が語源。長い時間にわたって続くこと。
+geological,地質学的な,ギリシャ語geo（地球）＋logos（学問）。地球の成り立ちや地質に関すること。
+countless,無数の,count（数える）＋less（できないほど）。数えきれないほど多いこと。
+innate,先天的な,ラテン語innatus（生まれつきの）が語源。生まれたときから備わっていること。
+alert,用心する,イタリア語all'erta（見張りに立て）に由来。危険に備えて注意を向けている状態。
+autonomous,自動運転,ギリシャ語autos（自分）＋nomos（法・規則）。自分自身の規則で動くことから「自律的な」へ。
+simultaneously,同時に,ラテン語simul（同時に）に由来。複数のことが同じ時に起こること。
+utterly,まったく,utter（完全な・徹底した）に由来。程度が完全であることを強調する。
+drastically,劇的に,ギリシャ語drastikos（強く作用する）が語源。大きく急激な変化を表す。
+necessarily,必ずしも,necessary（必要な）に由来。必然性や必要性があることを表す。
+thereby,そうすることで,there（それによって）＋by（手段）。その方法や結果によって。
+frankly,率直に,Frank（フランク人）に由来する古い語から、自由で率直な態度を表すようになった。
+namely,すなわち,name（名前を挙げる）に由来。具体的な名前や内容を示して説明すること。
+hence,だから,古英語heonan（ここから）に由来。ある地点や理由から先へ進む意味。
+via,経由で,ラテン語via（道）が語源。ある道や経路を通って。
+owing,のために,owe（負っている）に由来。原因や理由を負っていることから「～のために」へ。
+clarify,明らかにする,ラテン語clarus（明るい・明白な）が語源。曇りを取り除くように明確にすること。
+smash,粉々に砕く,擬音語に由来すると考えられる。強くぶつかって壊れる音や動き。
+mourn,悲しむ,古英語murnan（悲しむ）が語源。死や不幸を深く悲しむこと。
+summon,呼ぶ,ラテン語summonere（呼び出す）に由来。人を自分のところへ来るよう求めること。
+shatter,粉々にする,古英語sceaterian（散らばる）に関係する語。まとまりを壊して破片にすること。
+linger,残る,古英語lengan（長引かせる）に由来。なかなか去らずに残ること。
+lament,嘆く,ラテン語lamentari（嘆く）が語源。悲しみや後悔を声や言葉に表すこと。
+endowed,恵まれる,ラテン語dotare（財産を与える）が語源。能力や資質などを与えられていること。
+rejoice,喜ぶ,古フランス語rejoir（喜ばせる）に由来。心が明るくなるほど喜ぶこと。
+allocate,配分する,ラテン語ad（～へ）＋locare（置く）。それぞれの場所や人に割り当てること。
+slap,ピシャリと打つ,擬音語に由来。平たいものが当たる音や動きを表す。
+contend,主張する,ラテン語con（共に）＋tendere（伸ばす・争う）。意見を強く押し出すこと。
+swear,誓う,古英語swerian（誓う）が語源。神聖なものなどを証人として約束すること。
+discern,識別する,ラテン語discernere（分けて見分ける）が語源。違いを見極めること。
+degrade,悪化させる,ラテン語de（下へ）＋gradus（段階）。段階や地位を下げること。
+erect,築く,ラテン語erigere（まっすぐ立てる）が語源。建物などを立てること。
+testify,証言する,ラテン語testis（証人）が語源。証人として事実を述べること。
+spur,駆りたてる,古英語spura（拍車）が語源。馬を進ませる道具から、行動を促す意味へ。
+roam,歩き回る,古英語rōmian（歩き回る）に由来。決まった目的地なくあちこち移動すること。
+frown,まゆをひそめる,古フランス語froignier（顔をしかめる）に由来。眉を寄せて不満などを表すこと。
+lure,呼び込む,古フランス語loirre（鳥をおびき寄せる道具）が語源。相手を引きつけて誘うこと。
+defy,逆らう,ラテン語disfidare（信頼を拒む）に由来。相手の命令や期待に従わないこと。
+stroll,ぶらつく,古英語系の語に由来するとされる。急がずゆっくり歩くこと。
+rattle,がたがた鳴らす,擬音語に由来。硬いものが連続してぶつかる音。
+reconcile,調和させる,ラテン語reconciliare（再び結びつける）が語源。対立したものを再び仲直りさせること。
+blur,ぼやかす,語源は不確かな部分がある。輪郭がぼやけてはっきりしない状態。
+soothe,なだめる,古英語sōthian（真実を確かめる）とは別系統とされる。苦痛や不安を和らげること。
+impair,低下させる,古フランス語empairier（悪くする）が語源。状態や能力を損なうこと。
+comply,従う,ラテン語complere（満たす）に由来。要求や規則を満たすように従うこと。
+pierce,穴をあける,ラテン語pertundere（突き通す）に由来。鋭いもので貫くこと。
+stumble,つまずく,古英語stumian（つまずく）が語源。足を取られてよろけること。
+hinder,さまたげる,古英語hindrian（後ろに遅らせる）が語源。進行を遅らせたり妨げたりすること。
+mock,あざける,古フランス語mocquer（あざける）が語源。相手をまねたり笑ったりして侮辱すること。
+embody,具現する,em（中に）＋body（体）。考えや性質を具体的な形として表すこと。
+stalk,忍び寄る,古英語stealcian（こっそり歩く）に由来。相手に気づかれないよう近づくこと。
+proclaim,宣言する,ラテン語pro（公に）＋clamare（叫ぶ）。人々に向けて公に発表すること。
+applaud,拍手する,ラテン語ad（～に）＋plaudere（拍手する）。称賛を拍手で示すこと。
+inflict,与える,ラテン語in（上に）＋fligere（打つ）。苦痛や損害を相手に与えること。
+merge,合併する,ラテン語mergere（沈める）が語源。別々のものを一つにまとめること。
+evacuated,避難した,ラテン語evacuare（空にする）が語源。場所を空にすることから、人々が退避する意味へ。
+undone,元に戻る,un（反対・取り消し）＋done（なされた）。行われたことが取り消された状態。
+poke,突く,擬音語・古英語系の語に由来。指や棒などで軽く突くこと。
+haunted,つきまとわれる,古フランス語hanter（頻繁に訪れる）が語源。幽霊や記憶などが繰り返し現れること。
+adhere,固く守る,ラテン語adhaerere（くっつく）が語源。物理的に付着することから、考えや規則を守る意味へ。
+compile,まとめる,ラテン語compilare（集める・抜き取る）が語源。情報や資料を集めて一つにまとめること。
+wither,しぼむ,古英語witherian（しおれる）が語源。水分や活力を失ってしぼむこと。
+stun,びっくりさせる,古英語系の語で、感覚を失わせるほど打つことに由来。強く驚かせる意味へ。
+choke,のどがつまる,古英語āceocian（窒息させる）に由来。空気や物の通り道がふさがること。
+deteriorate,悪化する,ラテン語deterior（より悪い）が語源。状態が以前より悪くなること。
+dump,捨てる,中英語系の語で、重いものをどさっと落とす動きに由来するとされる。
+murmur,つぶやく,ラテン語murmur（低い音・ささやき）が語源。小さく不明瞭な声を出すこと。
+delete,削除する,ラテン語delere（消し去る）が語源。書かれたものなどを消すこと。
+inhibit,阻害する,ラテン語inhibere（押さえつける）が語源。行動や働きを抑えること。
+divert,そらす,ラテン語di（別方向へ）＋vertere（向ける）。進む方向を別の方へ変えること。
+tame,飼いならす,古英語tam（飼いならされた）が語源。野生の動物を人に慣れさせること。
+reap,手に入れる,古英語rēopan（刈り取る）が語源。作物を刈り取ることから、努力の結果を得る意味へ。
+affirm,断言する,ラテン語ad（～へ）＋firmare（強くする）。確かなこととして強く述べること。
+immersed,浸る,ラテン語immergere（中に沈める）が語源。液体に沈むことから、活動などに深く集中する意味へ。
+expire,期限が切れる,ラテン語ex（外へ）＋spirare（息をする）。息が外へ出ることから、命や期間が終わる意味へ。
+embark,乗り出す,古フランス語embarquer（船に乗せる）が語源。船に乗ることから、新しい活動を始める意味へ。
+vow,誓う,ラテン語votum（誓願）が語源。強い決意を込めて約束すること。
+foresee,予知する,fore（前もって）＋see（見る）。未来のことを前もって見通すこと。
+adore,崇拝する,ラテン語adorare（祈り求める）が語源。神などを深く敬い、愛すること。
+yearn,切望する,古英語giernan（強く望む）が語源。心から何かを求めること。
+undermine,弱める,under（下から）＋mine（掘る）。土台の下を掘って支えを弱めること。
+suck,吸う,古英語sūcan（吸う）が語源。口や管で液体や空気を引き込むこと。
+pledge,誓う,古フランス語plege（保証人）に由来。約束を保証することから、誓約する意味へ。
+intrude,立ち入る,ラテン語intro（中へ）＋trudere（押し込む）。許可なく中へ入り込むこと。
+sue,訴える,ラテン語sequi（追う）に由来。法的手続きを通して相手に責任を求めること。
+distort,歪曲する,ラテン語dis（別方向へ）＋torquere（ねじる）。本来の形や意味をねじ曲げること。
+extinguish,消す,ラテン語exstinguere（消し去る）が語源。火や光などを消すこと。
+preach,説教する,古英語predician（説教する）に由来。宗教的な教えを人々に説くこと。
+curb,抑制する,フランス語courber（曲げる）に由来。馬を制御する道具から、行動を抑える意味へ。
+withstand,耐える,with（逆らって）＋stand（立つ）。圧力などに負けず立ち続けること。
+dip,浸す,古英語dyppan（浸す）が語源。液体などに一部分を入れること。
+recite,暗唱する,ラテン語recitare（声に出して読む）が語源。文章を記憶して読み上げること。
+thrust,押し込む,古ノルド語thrysta（押す）が語源。力を込めて押し出すこと。
+plead,嘆願する,古フランス語plaider（訴訟する）が語源。法廷で主張することから、強く願い求める意味へ。
+humiliate,恥をかかせる,ラテン語humilis（低い）が語源。相手の地位や誇りを低くすること。
+discharge,放出する,dis（離れて）＋charge（荷・責任）。荷を下ろすことから、液体や責任などを放出・解除する意味へ。
+condemn,非難する,ラテン語condemnare（有罪と宣告する）が語源。罪や過ちがあるとして厳しく責めること。
+retrieve,検索する,古フランス語retrouver（再び見つける）に由来。失ったものを探し出して取り戻すこと。
+shrug,肩をすくめる,語源は不確かな部分がある。肩を上げる動作で、無関心や困惑を表す。
+evoke,呼び起こす,ラテン語e（外へ）＋vocare（呼ぶ）。記憶や感情を心の中から呼び出すこと。
+fetch,取ってくる,古英語feccan（持ってくる）が語源。離れた場所から物を取りに行き、戻ってくること。
+flatter,お世辞を言う,古フランス語flater（なでる・甘い言葉をかける）に由来。相手を喜ばせるように褒めること。
+probe,探査機,ラテン語probare（試す・調べる）が語源。物事の内部や実態を調べること。
+expertise,専門知識,フランス語expert（熟練した人）に由来。特定分野での高度な知識や技能。
+scorn,軽蔑,古フランス語escarnir（あざける）が語源。相手を価値のないものとして見下すこと。
+prophet,預言者,ギリシャ語pro（前もって）＋phemi（語る）。未来や神の言葉を語る人。
+breeze,そよ風,スペイン語brisa（北東風）に由来する説がある。弱く穏やかに吹く風。
+sin,罪,古英語synn（罪）が語源。宗教や道徳上の過ちを指す。
+surge,急増,ラテン語surgere（立ち上がる）が語源。波が盛り上がるように急に増えること。
+complement,補うもの,ラテン語complere（満たす）が語源。不足を満たして全体を完成させるもの。
+queue,列,フランス語queue（尾）が語源。尾のように後ろへ続く人や物の列。
+stake,賭け金,古英語staca（杭）が語源。杭を立てて境界を示す意味から、賭けに出すものへ。
+ambassador,大使,ラテン語ambactus（使者・従者）に由来。国を代表して派遣される人。
+jury,陪審員,ラテン語jurare（誓う）が語源。宣誓して判断を行う人々。
+cluster,集団,古英語clyster（房・かたまり）に由来。小さなものが集まったまとまり。
+lump,こぶ,語源は不確かな部分がある。丸く固まったものや一つのかたまり。
+meadow,牧草地,古英語mædwe（草地）が語源。草が生える開けた土地。
+feat,偉業,古フランス語fait（行為・成果）が語源。特別な能力や努力によって成し遂げたこと。
+temperament,気質,ラテン語temperare（適度に混ぜる・調整する）が語源。体や心の性質の組み合わせから気質へ。
+chill,寒気,古英語cele（冷たさ）が語源。冷たさや寒さを感じること。
+appliance,器具,ラテン語applicare（取り付ける・適用する）が語源。特定の目的に使うための器具。
+predecessor,前任者,ラテン語prae（前に）＋decedere（去る）。先にその地位を離れた人。
+entity,存在,ラテン語ens（存在するもの）が語源。独立した存在として認識されるもの。
+hospitality,もてなし,ラテン語hospes（客・主人）が語源。客を迎えて世話をすること。
+narrative,話,ラテン語narrare（語る）が語源。出来事を順序立てて語ったもの。
+segment,部分、区分,ラテン語secare（切る）が語源。全体を切り分けた一部分。
+catastrophe,大災害,ギリシャ語kata（下へ）＋strephein（ひっくり返す）。物事が大きく覆ることから大災害へ。
+monarch,君主、皇帝,ギリシャ語monos（唯一の）＋arkhein（支配する）。一人で国を治める人。
+constraint,制約,ラテン語constringere（強く縛る）が語源。自由な行動を縛る条件。
+amendment,改正、修正,ラテン語emendare（欠点を直す）が語源。誤りや不備を直すこと。
+cosmos,宇宙,ギリシャ語kosmos（秩序・整った世界）が語源。秩序ある全体としての宇宙。
+aisle,通路,古フランス語ele（翼）に由来。教会などで建物の側面に設けられた通路。
+hierarchy,階級制度,ギリシャ語hieros（聖なる）＋arkhein（支配する）。宗教的な階層から、一般の上下関係へ。
+toll,通行料,古英語toll（税・料金）が語源。通行や利用のために支払う料金。
+transaction,取引,ラテン語transigere（成し遂げる・取り決める）が語源。人や組織の間で行われる取引。
+burglar,強盗,中英語burg（家・建物）に由来。建物に侵入して盗みを行う人。
+tyranny,圧政,ギリシャ語tyrannos（独裁者）が語源。権力者が強引に支配すること。
+parasite,寄生生物,ギリシャ語para（そばに）＋sitos（食べ物）。他の生物から栄養を得て生きるもの。
+intuition,直感,ラテン語intueri（じっと見る）が語源。推論を重ねず、直接的に理解すること。
+communist,共産主義の,ラテン語communis（共有の・共通の）が語源。財産や生産手段の共有を重視する考えに関係する。
+legacy,遺産,ラテン語legare（委ねる・遺言で残す）が語源。後の世代に残されるもの。
+vein,静脈,ラテン語vena（血管）が語源。血液が流れる管。
+discourse,論説,ラテン語discurrere（あちこち走る・論じる）が語源。考えを展開して話すこと。
+dairy,乳製品、酪農,古英語dǣge（パンをこねる女・乳製品を扱う人）に由来。乳製品を扱う場所や仕事。
+artifact,工芸品,ラテン語ars（技術）＋factum（作られたもの）。人の技術によって作られた物。
+outlet,はけ口,out（外へ）＋let（通すもの）。中にあるものを外へ出す通路や出口。
+apprehension,不安,ラテン語apprehendere（つかむ・理解する）が語源。何かを心につかむことから、予感や不安へ。
+melancholy,憂うつ,ギリシャ語melas（黒い）＋khole（胆汁）。古代医学で黒い胆汁が憂うつの原因と考えられたことに由来。
+novelty,目新しさ,ラテン語novus（新しい）が語源。新しいことや珍しさ。
+specimen,標本,ラテン語specere（見る）が語源。観察や調査のために取り出した見本。
+hygiene,衛生,ギリシャ神話の健康の女神Hygieiaに由来。健康を保つための習慣や環境。
+tactics,戦術,ギリシャ語tassein（配置する）が語源。目的達成のために人や物を配置する方法。
+monopoly,独占,ギリシャ語monos（唯一の）＋polein（売る）。一つの企業などが市場を独占すること。
+token,印,古英語tacen（しるし・証拠）が語源。何かを示すための印や象徴。
+aristocracy,貴族階級,ギリシャ語aristos（最良の）＋kratos（支配）。最も優れた者による支配という考えから貴族政治へ。
+revenge,復讐,古フランス語revengier（仕返しをする）に由来。受けた害に対して仕返しをすること。
+activist,活動家,ラテン語actus（行動）に由来。社会や政治などの問題に積極的に取り組む人。
+rhetoric,美辞麗句,ギリシャ語rhetorike（話す技術）が語源。人を説得するための表現技術。
+entrepreneur,起業家,フランス語entreprendre（引き受ける・事業を始める）が語源。新しい事業を始める人。
+census,国勢調査,ラテン語censere（評価する・数える）が語源。人口や世帯などを調べて数えること。
+verge,瀬戸際,ラテン語virga（枝・棒）に由来。境界や端の部分を表す。
+advent,出現、到来,ラテン語adventus（到着）が語源。重要な人物や出来事がやって来ること。
+analogy,類似点,ギリシャ語ana（対応して）＋logos（関係・比）。二つのものの似た関係。
+irrigation,灌漑,ラテン語irrigare（流れ込ませる・水を注ぐ）が語源。農地に水を引くこと。
+coverage,報道,cover（覆う・扱う）に由来。ある範囲をどれだけ取り上げるかという意味から報道へ。
+cuisine,料理,フランス語cuisine（台所・料理）が語源。特定の地域や文化における料理の様式。
+menace,脅威,ラテン語minaciae（脅し）が語源。危害を与えそうなものや人。
+peril,危険,ラテン語periculum（試練・危険）が語源。深刻な危険にさらされている状態。
+limb,手足,古英語lim（手足）が語源。体の腕や脚などの部分。
+assault,攻撃,ラテン語assilire（飛びかかる）が語源。相手に向かって急に攻撃すること。
+hatred,憎しみ,hate（憎む）＋-red（状態）。強く嫌う感情。
+autonomy,自主性,ギリシャ語autos（自分）＋nomos（法・規則）。自分自身で規則を決めること。
+cram,塾,古英語crammian（押し込む）が語源。もともと詰め込む意味で、知識を短期間に詰め込む勉強にも使われる。
+subsidy,補助金,ラテン語subsidium（援助・予備軍）が語源。活動を支えるために与えられる資金。
+empathy,共感,ギリシャ語em（中に）＋pathos（感情・苦しみ）。相手の感情を自分の中で感じ取ること。
+slang,俗語,語源は不確かな部分がある。特定の集団や日常会話で使われるくだけた言葉。
+posture,姿勢,ラテン語ponere（置く）に由来。体をどのように置くかということ。
+ideology,イデオロギー,ギリシャ語idea（考え）＋logos（学問）。考え方や社会についての体系的な思想。
+curse,災いのもと,古英語cursian（のろう）が語源。災いを願う言葉や、災いそのもの。
+tumor,腫瘍,ラテン語tumere（腫れる）が語源。体の一部が異常に膨らんだ状態。
+intersection,交差点,inter（間で）＋section（切断・区分）。道路などが交わる場所。
+duration,期間,ラテン語durare（続く・耐える）が語源。物事が続いている時間の長さ。
+deforestation,森林破壊,de（取り除く）＋forest（森林）に由来。森林を取り除くこと。
+precaution,用心,ラテン語prae（前もって）＋cavere（用心する）。危険が起こる前に備えること。
+bunch,ひとたばの,古英語bunch（かたまり）に由来。複数のものが集まった束や房。
+shortcoming,欠点,short（不足した）＋coming（到達）。必要な水準に届いていない部分。
+aspiration,熱望,ラテン語aspirare（息を吹きかける・目指す）が語源。高い目標に向かって強く願うこと。
+psychiatrist,精神科医,ギリシャ語psyche（心）＋iatros（医師）。心の病気を診る医師。
+shipping,発送,ship（船で運ぶ）に由来。商品などを送り出すこと。
+senator,上院議員,ラテン語senex（老人・年長者）が語源。古代ローマの元老院の議員に由来。
+statesman,政治家,state（国家）＋man（人）。国家の運営に関わる人。
+subordinate,部下,ラテン語sub（下に）＋ordinare（並べる・配置する）。上下関係で下に置かれた人。
+vacuum,空白,ラテン語vacuus（空の）が語源。中に何もない状態。
+quest,探究,ラテン語quaerere（探し求める）が語源。答えや目的を求めて探すこと。
+meditation,瞑想,ラテン語meditari（深く考える）が語源。心を静めて考えに集中すること。
+subscriber,加入者,subscribe（署名する・登録する）に由来。サービスなどに登録して利用する人。
+riddle,謎,古英語rædels（謎）が語源。答えを考えさせる問いや問題。
+rag,ぼろ,古ノルド語系の語に由来。古くなって破れた布。
+rust,さび,古英語rust（さび）が語源。金属が酸化してできる物質。
+sanitation,衛生,ラテン語sanitas（健康）が語源。健康を保つための衛生状態や設備。
+midst,まっただ中,古英語midd（中央）に由来。物事の中心や真ん中。
+mischief,いたずら,古フランス語meschief（不幸・災難）が語源。害をもたらす行為から、いたずらの意味へ。
+proficiency,検定,ラテン語proficere（前進する・上達する）が語源。技能や知識が十分に身についていること。
+recollection,記憶,ラテン語re（再び）＋colligere（集める）。過去の記憶を心の中に集め直すこと。
+latitude,緯,ラテン語latitudo（幅）が語源。地球上の位置を示す南北方向の角度。
+friction,摩擦,ラテン語fricare（こする）が語源。物体同士がこすれ合うこと。
+botanist,植物学者,ギリシャ語botane（植物・草）が語源。植物を研究する人。
+heredity,遺伝,ラテン語heres（相続人）に由来する語。親から子へ性質が受け継がれること。
+contempt,軽蔑,ラテン語contemnere（見下す）が語源。相手を価値の低いものとして扱うこと。
+anatomy,構造,ギリシャ語ana（分けて）＋temnein（切る）。体を切り分けて調べる学問から、構造の意味へ。
+integrity,誠実,ラテン語integer（完全な・損なわれていない）が語源。考えや行動に一貫性があり、正直であること。
+cargo,貨物,スペイン語cargar（荷を積む）が語源。船や車などで運ばれる荷物。
+bribe,わいろ,中英語系の語に由来し、もとは物乞いや盗みなどに関係した意味を持った。金品で不正に動かすこと。
+eruption,噴火,ラテン語erumpere（外へ破裂する）が語源。内部のものが勢いよく外へ出ること。
+funeral,葬式,ラテン語funus（葬儀・死）が語源。亡くなった人を弔う儀式。
+deficit,赤字,ラテン語deficere（不足する）が語源。必要な量に足りないこと。
+bulk,大部分,古ノルド語bulki（船荷）に由来。大きなかたまりや全体の大部分。
+millionaire,百万長者,million（百万）＋-aire（人）。百万単位の財産を持つ人を指した語。
+ash,灰,古英語æsce（灰）が語源。物が燃えた後に残る粉状のもの。
+realm,領域,古フランス語realme（王国）に由来。王が支配する土地から、活動や知識の範囲へ。
+plantation,農園,ラテン語plantare（植える）が語源。作物を大規模に植えて育てる土地。
+plow,すき,古英語plōh（すき）が語源。土を掘り起こして耕す農具。
+vending,販売,ラテン語vendere（売る）が語源。商品を売ること。
+orphan,孤児,ギリシャ語orphanos（親を失った）が語源。親を亡くした子ども。
+neuron,神経細胞,ギリシャ語neuron（神経・腱）が語源。神経系を構成する細胞。
+vegetation,植生,ラテン語vegetare（成長させる）が語源。ある地域に生えている植物全体。
+warrior,戦士,古フランス語werre（戦争）に由来。戦いに参加する人。
+mutation,突然変異,ラテン語mutare（変える）が語源。遺伝情報などに変化が起こること。
+sewage,下水,sewer（下水管）に由来。生活排水などが流れる水や汚水。
+paradigm,理論的枠組,ギリシャ語paradeigma（見本・模範）が語源。物事を考えるときの基本的な型。
+protocol,議定書,ギリシャ語protokollon（最初に貼る紙）が語源。文書の冒頭に付けた記録から、正式な取り決めへ。
+skyscraper,高層ビル,sky（空）＋scraper（こするもの）。空をこするほど高い建物という比喩。
+accord,一致,ラテン語ad（～へ）＋cor（心）。心が一つになることから、意見の一致へ。
+bureaucrat,官僚,フランス語bureau（事務机・役所）＋ギリシャ語kratos（支配）。役所を中心とする行政を担う人。
+array,多彩,古フランス語areier（整列させる）が語源。物を整然と並べたものから、多くの種類の集まりへ。
+clash,衝突,擬音語に由来。硬い物同士がぶつかる音から、意見や集団の対立へ。
+torture,拷問,ラテン語torquere（ねじる）が語源。体や心に強い苦痛を与えること。
+reign,統治,ラテン語regnum（王権・支配）が語源。王や君主が国を治めること。
+thesis,論文,ギリシャ語tithenai（置く・主張する）が語源。ある考えを提示して論じること。
+digit,桁,ラテン語digitus（指）が語源。指で数を数えたことから、数字や桁を表す。
+agenda,課題,ラテン語agere（行う）の受動形に由来。「行われるべきこと」から予定や議題へ。
+onset,発症,on（上に・始めに）＋set（置く・始まる）。何かが始まること。
+peasant,小作農,古フランス語pais（田舎）に由来。農村で働く人を指した語。
+ultraviolet,紫外,ultra（超えて）＋violet（紫）。紫色の光より波長が短い光。
+renowned,有名な,re（強調）＋known（知られた）に由来。広く知られていること。
+transparent,透き通った,ラテン語trans（通して）＋parere（現れる）。向こう側が見えるほど透明なこと。
+dim,薄暗い,古英語dim（暗い）が語源。光が弱く、はっきり見えない状態。
+legitimate,正当な,ラテン語legitimus（法律にかなった）が語源。法律や規則に合っていること。
+adverse,悪,ラテン語adversus（向かい合った・反対の）が語源。望ましい方向に逆らうこと。
+swift,すばやい,古英語swift（速い）が語源。動きや進行が速いこと。
+naive,世間知らずの,フランス語naïf（生まれたままの・素朴な）が語源。経験が少なく純真なことから、世間知らずの意味へ。
+dumb,ばか,古英語dumb（話せない）が語源。もとは発話できない意味で、後に愚かなという意味も生じた。
+gloomy,暗い,gloom（暗がり・憂うつ）＋-y（性質）。光が少ない状態や気分が沈んだ様子。
+furious,激怒した,ラテン語furia（激しい怒り）が語源。抑えられないほど強い怒り。
+earnest,まじめな,古英語eornost（真剣さ）が語源。ふざけず、真剣に取り組む様子。
+terrific,すばらしい,ラテン語terrificus（恐怖を起こさせる）が語源。もとは恐ろしい意味で、後に口語で「すばらしい」へ変化。
+vertical,垂直な,ラテン語vertex（頂点）が語源。頂点に向かう方向、つまり垂直のこと。
+wicked,邪悪な,古英語wicca（魔法使い）などとの関連が考えられる。悪意や道徳的な悪さを持つこと。
+subjective,主観的な,ラテン語subjectus（下に置かれた）に由来。個人の心や立場に基づくこと。
+enlightened,進んだ考えの,enlighten（光を当てる）に由来。知識や理解の光を得て、考えが進んだ状態。
+authentic,本物の,ギリシャ語authentikos（本物の・権威ある）が語源。偽りでなく、確かな由来を持つこと。
+brutal,残忍な,ラテン語brutus（粗野な・理性のない）が語源。理性を欠いた乱暴さや残酷さ。
+dizzy,めまい,古英語dysig（愚かな・ぼんやりした）が語源。頭がふらつき、平衡感覚を失う状態。
+sheer,まったくの,古英語scīr（純粋な・明らかな）が語源。混じりけがないことから、程度を強調する意味へ。
+naughty,いたずらな,古英語nāwiht（何もない・無価値な）に由来。もとは道徳的に悪い意味を持ち、子どものいたずらを表すようになった。
+damp,湿った,中英語damp（蒸気・湿気）が語源。水分を含んで乾いていない状態。
+static,静的な,ギリシャ語statikos（立たせる・静止させる）が語源。動かず変化しない状態。
+doomed,運命にある,doom（運命・判決）に由来。避けられない結果が定められている状態。
+respiratory,呼吸器に関する、呼吸の,ラテン語respirare（再び息をする）が語源。息を吸ったり吐いたりする働きに関係する。
+innumerable,無数の,in（否定）＋numerare（数える）。数えることができないほど多いこと。
+clumsy,不器用な,語源には諸説ある。動きがぎこちなく、うまく扱えない様子。
+aesthetic,美的,ギリシャ語aisthesis（感覚・知覚）が語源。美を感じ取る感覚や美しさに関すること。
+obsessed,とりつかれている,ラテン語obsidere（取り囲む・占拠する）が語源。考えが心を占めて離れない状態。
+detached,切り離された,detach（切り離す）に由来。ほかのものとのつながりがなくなった状態。
+wrecked,難破した,wreck（破壊・難破）に由来。船や物が壊れた状態。
+reckless,無謀な,reck（気にかける）＋less（ない）に由来。結果を気にかけないこと。
+arrogant,傲慢な,ラテン語arrogare（自分のものとして要求する）が語源。自分を実際以上に高く評価すること。
+preoccupied,頭がいっぱいだ,pre（前もって）＋occupy（占める）。考えが何かに先に占められている状態。
+gigantic,巨大な,ギリシャ神話の巨人Gigantesに由来。巨人のように非常に大きいこと。
+conspicuous,顕著な,ラテン語conspicere（はっきり見る）が語源。人の目に明らかに入るほど目立つこと。
+slender,すらりとした,古フランス語esclendre（細くする）に由来。細長い形をしていること。
+manifest,明らかな,ラテン語manifestus（手で触れられるほど明らかな）が語源。隠れておらず、はっきりしていること。
+tidy,きちんと,語源には諸説ある。整っていて、散らかっていない状態。
+skeptical,懐疑的な,ギリシャ語skeptesthai（よく考える・調べる）が語源。すぐに信じず、確かめようとする態度。
+notorious,悪名高い,ラテン語notus（知られた）に由来。広く知られていることから、悪い評判で知られる意味へ。
+anonymous,匿名の,ギリシャ語an（否定）＋onyma（名前）。名前が明らかでないこと。
+monotonous,単調な,ギリシャ語monos（単一の）＋tonos（音・調子）。調子が一つで変化に乏しいこと。
+ample,豊富に,ラテン語amplus（広い・十分な）が語源。量や広さが十分にあること。
+trim,こぎれいな,古英語trymian（整える）が語源。余分な部分を取り除いて整えること。
+savage,野蛮な,ラテン語silvaticus（森に住む）が語源。文明の外にいるというイメージから、野蛮な意味へ。
+coherent,一貫した,ラテン語cohaerere（結びついている）が語源。考えや文章の各部分がつながっていること。
+eloquent,雄弁な,ラテン語eloqui（話し出す・表現する）が語源。考えを流暢で説得力のある言葉にできること。
+foul,不快な,古英語fūl（汚い・悪臭のある）が語源。汚れていたり、嫌な感じを与えたりすること。
+juvenile,青少年の,ラテン語juvenis（若者）が語源。若い人や子どもに関係すること。
+compulsory,義務的な,ラテン語compellere（強制する）が語源。本人の意思に関係なく、行うことを求められること。
+prone,やすい,ラテン語pronus（前に傾いた）が語源。ある方向に傾きやすいことから、特定の状態になりやすい意味へ。
+arbitrary,勝手な,ラテン語arbitrarius（判断に任された）が語源。客観的な基準でなく、個人の判断に左右されること。
+ingenious,独創的な,ラテン語ingenium（生まれつきの才能・知性）が語源。優れた工夫や発想を生み出す能力。
+divine,神聖なる,ラテン語divinus（神の）が語源。神に関係すること、または神のように優れたこと。
+tender,やさしい,古フランス語tendre（柔らかい）が語源。柔らかさから、心が穏やかで優しい意味へ。
+outraged,憤慨している,outrage（激しい怒り・侮辱）に由来。許せないことに強い怒りを感じている状態。
+intrinsic,本来の,ラテン語intrinsecus（内側に）が語源。外から加わったものではなく、もともと内側に備わる性質。
+paralyzed,麻痺している,ギリシャ語para（異常に）＋lysis（ゆるめる・解く）。体の働きが失われたり弱まったりした状態。
+compatible,適合する,ラテン語com（共に）＋pati（耐える・受け入れる）に由来。互いに問題なく共存できること。
+patriotic,愛国的な,ギリシャ語patrios（父祖の・祖国の）に由来。自分の国を大切に思うこと。
+eminent,名高い,ラテン語eminere（突き出る）が語源。周囲より抜きん出て目立つこと。
+potent,強力な,ラテン語potens（力のある）が語源。大きな力や影響力を持つこと。
+insane,正気を失っている,ラテン語in（否定）＋sanus（健康な・正常な）。心の状態が正常でないこと。
+staple,主要な,古英語系の語で、もとは支柱や柱を指した。中心となるもの、日常的に欠かせないものへ。
+secondhand,間接,second（第二の）＋hand（手）。最初の持ち主の手を離れたものから、中古や間接的な意味へ。
+indigenous,先住,ラテン語indigena（その土地に生まれた人）が語源。もともとその土地に住んでいること。
+utmost,最も,古英語ūtmest（最も外側の）が語源。範囲や程度の端にあることから、最大限の意味へ。
+integral,不可欠な,ラテン語integer（完全な）が語源。全体を構成する一部分として欠かせないこと。
+intricate,複雑な,ラテン語intricare（絡ませる）が語源。糸などが絡み合うように、複雑であること。
+demographics,人口統計の,ギリシャ語demos（人々）＋graphia（記述）。人口の特徴や構成を統計で調べること。
+mighty,強力な,古英語mihtig（力のある）が語源。大きな力や影響力を持つこと。
+intact,無傷の,ラテン語in（否定）＋tangere（触れる）。触れられて損なわれていない、完全な状態。
+intent,決意をしている,ラテン語intendere（心を向ける）が語源。意識や注意を一つの目的に向けること。
+intriguing,興味深い,フランス語intriguer（策略をめぐらす）に由来。人の関心を引き、知りたくさせること。
+merry,陽気な,古英語myrge（楽しい・愉快な）が語源。楽しげで明るい様子。
+perpetual,永続する,ラテン語perpetuus（途切れない）が語源。終わることなく続くこと。
+spinal,脊椎の,ラテン語spina（とげ・背骨）が語源。背骨や脊髄に関係すること。
+susceptible,かかりやすい,ラテン語suscipere（受け取る・引き受ける）が語源。影響や病気などを受けやすいこと。
+mandatory,義務的な,ラテン語mandare（命じる）が語源。命令や規則によって必ず行う必要があること。
+upright,まっすぐに,up（上へ）＋right（正しい・直立した）。垂直に立っている状態。
+abruptly,不意に,ラテン語abruptus（断ち切られた）が語源。途中で突然切れるように、急に起こること。
+conversely,逆に,ラテン語convertere（向きを変える）が語源。反対の方向や立場から見ること。
+predominantly,主に,ラテン語prae（前に）＋dominari（支配する）。他より優勢で、全体の中心を占めること。
+lest,～しないように,古英語þy læs þe（それより少なくならないように）に由来。望ましくないことを避けるために使う。
+prose,散文,ラテン語prosa（まっすぐに進む言葉）が語源。詩のような韻律を持たない通常の文章。
+textile,織物,ラテン語texere（織る）が語源。糸を織り合わせて作った布。
+timber,材木,古英語timber（建物の材料・木材）が語源。建築などに使う木材。
+masterpiece,傑作,master（熟練した人）＋piece（作品）。職人が最高の技術で作った作品という意味。
+riot,暴動,中英語系の語で、騒ぎや混乱を表す。大勢の人が集団で起こす激しい騒動。
+carriage,車両,古フランス語carier（運ぶ）に由来。人や物を運ぶもの。
+apparatus,装置,ラテン語apparare（準備する）が語源。特定の目的のために準備された道具や設備。
+fuss,大騒ぎ,語源には諸説ある。必要以上に騒いだり、細かいことを気にしたりすること。
+deficiency,欠乏,ラテン語deficere（不足する）が語源。必要な量や性質が足りないこと。
+heir,相続人,ラテン語heres（相続人）が語源。財産や権利を受け継ぐ人。
+equator,赤道,ラテン語aequare（等しくする）が語源。地球を北半球と南半球に等しく分ける線。
+petroleum,石油,ラテン語petra（岩）＋oleum（油）。岩から得られる油という意味。
+witch,魔女,古英語wicce（魔法を使う女性）が語源。魔術を使うと考えられた人。
+vapor,蒸気,ラテン語vapor（蒸気・熱気）が語源。液体などから発生する気体。
+paralyzed,麻痺している,ギリシャ語para（異常に）＋lysis（ゆるめる・解く）。体の働きが失われたり弱まったりした状態。
+compatible,適合する,ラテン語com（共に）＋pati（耐える・受け入れる）に由来。互いに問題なく共存できること。
+patriotic,愛国的な,ギリシャ語patrios（父祖の・祖国の）に由来。自分の国を大切に思うこと。
+eminent,名高い,ラテン語eminere（突き出る）が語源。周囲より抜きん出て目立つこと。
+potent,強力な,ラテン語potens（力のある）が語源。大きな力や影響力を持つこと。
+insane,正気を失っている,ラテン語in（否定）＋sanus（健康な・正常な）。心の状態が正常でないこと。
+staple,主要な,古英語系の語で、もとは支柱や柱を指した。中心となるもの、日常的に欠かせないものへ。
+secondhand,間接,second（第二の）＋hand（手）。最初の持ち主の手を離れたものから、中古や間接的な意味へ。
+indigenous,先住,ラテン語indigena（その土地に生まれた人）が語源。もともとその土地に住んでいること。
+utmost,最も,古英語ūtmest（最も外側の）が語源。範囲や程度の端にあることから、最大限の意味へ。
+integral,不可欠な,ラテン語integer（完全な）が語源。全体を構成する一部分として欠かせないこと。
+intricate,複雑な,ラテン語intricare（絡ませる）が語源。糸などが絡み合うように、複雑であること。
+demographics,人口統計の,ギリシャ語demos（人々）＋graphia（記述）。人口の特徴や構成を統計で調べること。
+mighty,強力な,古英語mihtig（力のある）が語源。大きな力や影響力を持つこと。
+intact,無傷の,ラテン語in（否定）＋tangere（触れる）。触れられて損なわれていない、完全な状態。
+intent,決意をしている,ラテン語intendere（心を向ける）が語源。意識や注意を一つの目的に向けること。
+intriguing,興味深い,フランス語intriguer（策略をめぐらす）に由来。人の関心を引き、知りたくさせること。
+merry,陽気な,古英語myrge（楽しい・愉快な）が語源。楽しげで明るい様子。
+perpetual,永続する,ラテン語perpetuus（途切れない）が語源。終わることなく続くこと。
+spinal,脊椎の,ラテン語spina（とげ・背骨）が語源。背骨や脊髄に関係すること。
+susceptible,かかりやすい,ラテン語suscipere（受け取る・引き受ける）が語源。影響や病気などを受けやすいこと。
+mandatory,義務的な,ラテン語mandare（命じる）が語源。命令や規則によって必ず行う必要があること。
+upright,まっすぐに,up（上へ）＋right（正しい・直立した）。垂直に立っている状態。
+abruptly,不意に,ラテン語abruptus（断ち切られた）が語源。途中で突然切れるように、急に起こること。
+conversely,逆に,ラテン語convertere（向きを変える）が語源。反対の方向や立場から見ること。
+predominantly,主に,ラテン語prae（前に）＋dominari（支配する）。他より優勢で、全体の中心を占めること。
+lest,～しないように,古英語þy læs þe（それより少なくならないように）に由来。望ましくないことを避けるために使う。
+`;
+
+const KEY="eitango3_stats_v1",XKEY="eitango3_extra_v1",CKEY="coins_v1";
+// 日ごとの記録(英単語と古文単語の合計)
+// ===== ミッション用の記録: 1回答ごとに、日付・教科ごとの回答数と正解数を残す =====
+// コインを一度だけ0に戻す(戻したあとは印が付き、二度とは戻りません)
+try{if(!localStorage.getItem("coins_reset_v2")){localStorage.setItem("coins_v1","0");localStorage.setItem("coins_reset_v2","1")}}catch(e){}
+function coinLog(d){try{if(!d)return;const k="coin_log_v1",l=JSON.parse(localStorage.getItem(k)||"{}"),t=new Date(Date.now()+10800000),y=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");l[y]=(l[y]||0)+d;const ks=Object.keys(l).sort();while(ks.length>70)delete l[ks.shift()];localStorage.setItem(k,JSON.stringify(l))}catch(e){}}
+function missionLog(id,ok){
+  try{
+    const p=n=>String(n).padStart(2,"0"),dk=d=>d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
+    const L=JSON.parse(localStorage.getItem("mission_log_v1"))||{},t=dk(new Date(Date.now()+10800000));
+    const r=L[t]||(L[t]={a:0,o:0,q:{}}),q=r.q[id]||(r.q[id]={a:0,o:0});
+    r.a++;q.a++;if(ok){r.o++;q.o++}
+    const old=new Date(Date.now()+10800000);old.setDate(old.getDate()-21);const lim=dk(old);
+    Object.keys(L).forEach(k=>{if(k<lim)delete L[k]});
+    localStorage.setItem("mission_log_v1",JSON.stringify(L));
+  }catch(e){}
+}
+function addDaily(ok){
+  const d=new Date(Date.now()+10800000),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const m=rd("daily_v1",{});
+  const r=m[k]||(m[k]={ans:0,ok:0});
+  r.ans++;if(ok)r.ok++;
+  wr("daily_v1",m);
+  missionLog(KEY,ok);
+}
+const WORDS=[];
+function parse(text){let n=0;text.split("\n").forEach(l=>{const a=l.indexOf(",");if(a<1)return;const b=l.indexOf(",",a+1);const e=l.slice(0,a).trim(),j=(b>0?l.slice(a+1,b):l.slice(a+1)).trim(),y=b>0?l.slice(b+1).trim():"";if(e&&j){WORDS.push({e,j,y:y||"この単語の語源はまだ登録されていません。"});n++}});return n}
+parse(RAW);
+function rd(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let extra=rd(XKEY,"");if(typeof extra==="string"&&extra)parse(extra);
+let stats=rd(KEY,{ans:0,ok:0,rounds:0,w:{}});
+
+// コインの保存(0より下にはならない)
+function getCoins(){try{return Math.min(9999999,Math.max(0,parseInt(localStorage.getItem(CKEY))||0))}catch(e){return 0}}
+function setCoins(v){try{localStorage.setItem(CKEY,String(Math.min(9999999,v)))}catch(e){}}
+
+const $=id=>document.getElementById(id);
+function show(id){["setup","quiz","result"].forEach(s=>$(s).classList.toggle("hide",s!==id))}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let qs=[],idx=0,right=0,wrong=[],dir="e2j",locked=false;
+
+function renderStats(){
+  $("stRate").textContent=stats.ans?Math.round(stats.ok/stats.ans*100)+"%":"-";
+  $("stAns").textContent=stats.ans;$("stRound").textContent=stats.rounds;
+  $("count").textContent="登録単語数: "+WORDS.length+"語";
+  const weak=Object.entries(stats.w).filter(([k,v])=>v.n>0).map(([k,v])=>({k,n:v.n,r:v.n/(v.c+v.n)})).sort((a,b)=>b.r-a.r||b.n-a.n).slice(0,5);
+  $("weak").innerHTML=weak.length?"<b>苦手な単語</b><ul>"+weak.map(x=>"<li>"+x.k+"(間違い"+x.n+"回)</li>").join("")+"</ul>":"";
+}
+renderStats();
+
+// 間違えた単語ほど出やすい、重みつきのランダム選び(重み1〜3倍)
+function pickWords(n){
+  return WORDS.map(w=>{
+    const r=stats.w[w.e]||{c:0,n:0};
+    const s=Math.max(0,r.n-0.5*r.c);
+    const wt=1+Math.min(s,4)*0.5;
+    return {w,k:Math.pow(Math.random(),1/wt)};
+  }).sort((a,b)=>b.k-a.k).slice(0,n).map(x=>x.w);
+}
+
+function start(list){
+  dir=$("dir").value;
+  qs=list?shuffle(list.slice()):shuffle(pickWords(Math.min(+$("num").value,WORDS.length)));
+  idx=0;right=0;wrong=[];show("quiz");ask();
+}
+function ask(){
+  locked=false;$("next").classList.add("hide");$("ety").classList.add("hide");
+  const w=qs[idx],e2j=dir==="e2j",key=e2j?"j":"e";
+  $("prog").textContent=(idx+1)+" / "+qs.length;$("score").textContent="正解 "+right;
+  $("barf").style.width=(idx/qs.length*100)+"%";
+  $("qtext").textContent=e2j?w.e:w.j;
+  const ch=shuffle([w,...shuffle(WORDS.filter(x=>x!==w&&x[key]!==w[key])).slice(0,8)]);
+  const box=$("opts");box.innerHTML="";
+  ch.forEach(c=>{const b=document.createElement("button");b.className="opt";b.textContent=c[key];b.onclick=()=>pick(b,c===w,ch,w);box.appendChild(b)});
+}
+function effect(ok){
+  const fx=$("fx");fx.innerHTML="";const m=document.createElement("div");m.className="mark "+(ok?"o":"x");fx.appendChild(m);
+  setTimeout(()=>{if(fx.contains(m))fx.removeChild(m)},450);
+}
+function pick(btn,ok,ch,w){
+  if(locked)return;locked=true;
+  [...$("opts").children].forEach((b,i)=>{if(ch[i]===w)b.classList.add("ok")});
+  const rec=stats.w[w.e]||(stats.w[w.e]={c:0,n:0});
+  stats.ans++;effect(ok);addDaily(ok); 
+  if(ok){right++;stats.ok++;rec.c++;$("score").textContent="正解 "+right;wr(KEY,stats);setTimeout(advance,500)}
+  else{
+    rec.n++;wrong.push(w);btn.classList.add("ng");wr(KEY,stats);
+    $("ety").innerHTML="<b>"+w.e+" = "+w.j+"</b><br>語源: "+w.y;$("ety").classList.remove("hide");
+    $("next").textContent=idx===qs.length-1?"結果を見る":"次へ";$("next").classList.remove("hide");$("next").focus();
+  }
+}
+function advance(){idx++;idx<qs.length?ask():finish()}
+$("next").onclick=advance;
+
+// コインが飛び散る演出
+function burst(n){
+  for(let i=0;i<n;i++){
+    const c=document.createElement("span");c.className="coin cfly";
+    c.style.setProperty("--dx",(Math.random()*120-60)+"px");
+    c.style.setProperty("--dn",(40+Math.random()*60)+"px");
+    c.style.animationDelay=(Math.random()*.2)+"s";
+    document.body.appendChild(c);setTimeout(()=>c.remove(),1300);
+  }
+}
+
+// 結果画面のコイン表示(数字が増えていく)
+function showCoins(gain,real,total){
+  const num=$("coinNum");
+  $("coinline").className="coinline "+(gain>=0?"gain":"loss");
+  $("cdetail").textContent="正解 "+right+"問×5 − ミス "+wrong.length+"問×3 / 所持コイン "+total+(real!==gain?(gain>0?"(上限は9999999です)":"(0より下にはなりません)"):"");
+  const t0=performance.now();
+  (function step(t){const k=Math.min(1,(t-t0)/600),v=Math.round(gain*k);num.textContent=(v>0?"+":"")+v;if(k<1)requestAnimationFrame(step)})(t0);
+  if(gain>0)burst(Math.min(8,3+Math.floor(gain/20)));
+}
+
+function finish(){
+  stats.rounds++;wr(KEY,stats);renderStats();
+  show("result");$("barf").style.width="100%";
+  const p=Math.round(right/qs.length*100);
+  $("final").textContent=right+" / "+qs.length+"("+p+"%)";
+  $("msg").textContent=p>=90?"すばらしい!":p>=70?"いい調子です。":"間違えた単語を語源と一緒に復習しましょう。";
+  $("wrongBox").innerHTML=wrong.length?"<ul>"+wrong.map(w=>"<li><b>"+w.e+"</b> … "+w.j+"<br><span class='sub'>"+w.y+"</span></li>").join("")+"</ul>":"";
+  $("retry").classList.toggle("hide",!wrong.length);
+  // コイン: 正解1問+5、ミス1問−3
+  const gain=right*5-wrong.length*3,before=getCoins(),after=Math.min(9999999,Math.max(0,before+gain));
+  setCoins(after);coinLog(after-before);showCoins(gain,after-before,after);
+}
+$("start").onclick=()=>start();
+$("again").onclick=()=>{show("setup");renderStats()};
+$("retry").onclick=()=>start(wrong.slice());
+$("addBtn").onclick=()=>$("adder").classList.remove("hide");
+$("closeAdd").onclick=()=>$("adder").classList.add("hide");
+$("doAdd").onclick=()=>{const t=$("bulk").value;const n=parse(t);if(n){extra=(typeof extra==="string"?extra:"")+"\n"+t;wr(XKEY,extra)}$("bulk").value="";renderStats();alert(n+"語を追加しました")};
+</script>
+</body>
+</html>

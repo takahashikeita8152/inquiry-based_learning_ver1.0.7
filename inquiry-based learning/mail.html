@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>お知らせ</title>
+<style>
+:root{--blue:#2d8cf0;--blue-dk:#1b5fc0;--navy:#17365f;--sky:#e3f3ff;--gold:#ffcf33}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;color:var(--navy);min-height:100vh;
+  background:linear-gradient(180deg,#bfe5ff,#eaf6ff 40%,#fff)}
+.wrap{max-width:640px;margin:0 auto;padding:14px 14px 40px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.back{display:inline-block;padding:7px 14px;background:var(--navy);color:#fff;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px}
+h1{font-size:22px;letter-spacing:.06em;flex:1}
+button.all{padding:7px 12px;border:2px solid var(--blue);background:#fff;color:var(--blue-dk);font-weight:700;font-size:13px;border-radius:8px;cursor:pointer}
+.list{list-style:none;padding:0;display:grid;gap:8px}
+.mail{background:#fff;border-radius:12px;box-shadow:0 2px 6px rgba(30,90,160,.15);border-left:8px solid #b9cde2;overflow:hidden}
+.mail.unread{border-left-color:var(--blue)}
+.mail button.hd{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.dot{width:10px;height:10px;border-radius:50%;background:#e5483d;flex:0 0 auto;visibility:hidden}
+.unread .dot{visibility:visible}
+.ttl{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.unread .ttl{font-weight:800}
+.dt{font-size:12px;color:#567;flex:0 0 auto}
+.body{display:none;padding:2px 16px 14px 34px;white-space:pre-wrap;line-height:1.8;font-size:14px}
+.mail.open .body{display:block}
+.from{display:block;font-size:11px;color:#678;margin-bottom:4px}
+.empty{padding:16px;background:#fff;border-radius:10px;color:#456}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="home.html">← ホーム</a><h1>お知らせ</h1><button class="all" id="all" type="button">すべて既読</button></div>
+  <ul class="list" id="list"></ul>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="fbsync.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const WD=["日","月","火","水","木","金","土"];
+function fmt(t){const d=new Date(t);return t<1e6?"":(d.getMonth()+1)+"/"+d.getDate()+"("+WD[d.getDay()]+") "+d.getHours()+":"+String(d.getMinutes()).padStart(2,"0")}
+function render(){
+  const a=FB.mailList(),ul=$("list");ul.innerHTML="";
+  if(!a.length){const li=document.createElement("li");li.className="empty";li.textContent="お知らせはまだありません。";ul.appendChild(li);return}
+  a.forEach(m=>{
+    const li=document.createElement("li");li.className="mail"+(m.read?"":" unread");
+    const hd=document.createElement("button");hd.type="button";hd.className="hd";
+    const dot=document.createElement("span");dot.className="dot";
+    const t=document.createElement("span");t.className="ttl";t.textContent=m.title;
+    const d=document.createElement("span");d.className="dt";d.textContent=fmt(m.time);
+    hd.append(dot,t,d);
+    const body=document.createElement("div");body.className="body";
+    const from=document.createElement("span");from.className="from";from.textContent="公式からのお知らせ";
+    body.append(from,document.createTextNode(m.body));
+    hd.onclick=()=>{
+      const open=li.classList.toggle("open");
+      if(open&&!m.read){m.read=true;FB.mailSave(a);li.classList.remove("unread")}
+    };
+    li.append(hd,body);ul.appendChild(li);
+  });
+}
+$("all").onclick=()=>{const a=FB.mailList();a.forEach(m=>m.read=true);FB.mailSave(a);render()};
+FB.mailSeed();render();
+// 開いたときに、1位になっていないか確認する(新しいお知らせがあれば表示を更新)
+FB.sync().then(()=>FB.collectAwards()).then(()=>{
+  const open=[...document.querySelectorAll(".mail.open .ttl")].map(x=>x.textContent);
+  render();
+  document.querySelectorAll(".mail").forEach(li=>{if(open.includes(li.querySelector(".ttl").textContent))li.classList.add("open")});
+}).catch(()=>{});
+</script>
+</body>
+</html>

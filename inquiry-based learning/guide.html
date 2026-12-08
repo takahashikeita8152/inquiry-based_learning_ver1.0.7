@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ガイド</title>
+<style>
+:root{--blue:#2d8cf0;--blue-dk:#1b5fc0;--navy:#17365f;--sky:#e3f3ff;--gold:#ffcf33}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;color:var(--navy);line-height:1.8;
+  background:linear-gradient(180deg,#bfe5ff,#eaf6ff 40%,#fff);min-height:100vh}
+.wrap{max-width:720px;margin:0 auto;padding:14px 14px 60px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.back{display:inline-block;padding:7px 14px;background:var(--navy);color:#fff;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px}
+h1{font-size:22px;letter-spacing:.06em}
+.lead{padding:14px 16px;background:#fff;border-radius:12px;box-shadow:0 2px 6px rgba(30,90,160,.15);margin-bottom:12px}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+nav.toc a{padding:5px 11px;border:2px solid var(--blue);background:#fff;color:var(--blue-dk);border-radius:16px;font-size:13px;font-weight:700;text-decoration:none}
+section{background:#fff;border-radius:12px;border-left:8px solid var(--blue);box-shadow:0 2px 6px rgba(30,90,160,.15);padding:14px 16px;margin-bottom:12px;scroll-margin-top:10px}
+h2{font-size:17px;margin-bottom:6px}
+p{font-size:14px;margin:4px 0}
+ul{padding-left:1.3em;margin:4px 0}
+li{font-size:14px;margin:2px 0}
+.tip{margin-top:8px;padding:8px 12px;background:#fff8dc;border-left:4px solid var(--gold);border-radius:4px;font-size:13px}
+b.k{color:var(--blue-dk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="home.html">← ホーム</a><h1>ガイド</h1></div>
+
+  <div class="lead">ここでは、このアプリでできることをまとめています。クイズに答えるとコインがたまり、レベルが上がります。ミッションやランキングも楽しめます。</div>
+
+  <nav class="toc" aria-label="目次">
+    <a href="#quiz">クイズ</a><a href="#type">選択式と入力式</a><a href="#coin">コイン</a><a href="#level">レベル</a>
+    <a href="#mission">ミッション</a><a href="#rank">ランキング</a><a href="#mail">お知らせ</a><a href="#user">ユーザー情報</a><a href="#data">データ</a>
+  </nav>
+
+  <section id="quiz">
+    <h2>クイズをする</h2>
+    <p>ホームの下の帯から、教科を選んでクイズを始めます。</p>
+    <ul>
+      <li><b class="k">英単語</b>(初級・中級・上級):英語→日本語、日本語→英語の両方で出題できます。</li>
+      <li><b class="k">古文単語</b>:古文の単語の意味を答えます。</li>
+      <li><b class="k">その他一覧</b>:国語(文学史・評論用語・慣用句)、科学(化学・生物基礎)、日本史、世界史などが並びます。「準備中」の枠は、問題を追加したときに使えるようになります。</li>
+    </ul>
+    <p>間違えた問題は、終わったあとの「間違えた問題だけやり直す」でもう一度解けます。</p>
+  </section>
+
+  <section id="type">
+    <h2>選択式と入力式</h2>
+    <p>同じ問題を、2つのやり方で解けます。「その他一覧」の上の切り替えで選びます。</p>
+    <ul>
+      <li><b class="k">選択式</b>:9つの選択肢から答えを選びます。</li>
+      <li><b class="k">入力式</b>:答えを自分で打ち込みます。1問ごとに制限時間(多くは20秒)があります。</li>
+    </ul>
+    <div class="tip">入力式は、間違えても時間内なら何度でも答え直せます。時間切れになったときだけ不正解です。ひらがな・カタカナの違いや、スペース・記号は気にしなくて大丈夫です。</div>
+    <p>英単語の入力式では、「得る」と「〜を得る」のような動詞の言い方の違いや、似た意味の言葉も正解にしています。答えが複数ある問題は、どれか1つで正解です。</p>
+    <p>各クイズの「追加」ボタンで、自分の問題を足すこともできます。</p>
+  </section>
+
+  <section id="coin">
+    <h2>コイン</h2>
+    <ul>
+      <li>クイズが終わると、正解ごとに <b class="k">+5</b>、不正解ごとに <b class="k">−3</b> コインが増減します。</li>
+      <li>ミッションを達成して「受け取る」を押しても、コインがもらえます。</li>
+      <li>ホーム右上に、今のコインが表示されます。</li>
+    </ul>
+  </section>
+
+  <section id="level">
+    <h2>レベル</h2>
+    <p>全部のクイズで答えた問題の合計数でレベルが上がります。Lv.1→2は50問、そのあとは必要な問題数が10問ずつ増えます(60問、70問……)。ホーム左上で、次のレベルまでの残りが見られます。</p>
+  </section>
+
+  <section id="mission">
+    <h2>ミッション</h2>
+    <p>ホーム右上の丸いボタンから開きます。</p>
+    <ul>
+      <li><b class="k">デイリー</b>:毎日5つ。達成するごとに 250 コイン。</li>
+      <li><b class="k">ウィークリー</b>:毎週5つ。達成するごとに 1000 コイン。</li>
+      <li>内容の一部は毎回ランダムで入れ替わります。</li>
+      <li>達成したら「受け取る」を押すと、コインがもらえます。</li>
+    </ul>
+    <div class="tip">1日の切り替わりは <b>毎日 午後9時</b>、ウィークリーは <b>日曜日の午後9時</b> までです。</div>
+  </section>
+
+  <section id="rank">
+    <h2>ランキング</h2>
+    <p>ホーム右下のボタンから開きます。期間中に増減したコインの合計で、みんなと競います。</p>
+    <ul>
+      <li><b class="k">今日</b>・<b class="k">今週</b>(月〜日)・<b class="k">今月</b>の3つを切り替えられます。</li>
+      <li>締め切りはどれも午後9時です(日間は毎日、週間は日曜日、月間は月末)。</li>
+      <li>順位の横には、ユーザー名とアイコンが表示されます。</li>
+    </ul>
+    <p>日間・週間・月間のランキングで1位になると、「お知らせ」に報告が届きます。</p>
+  </section>
+
+  <section id="mail">
+    <h2>お知らせ</h2>
+    <p>ホーム右上の封筒のボタンです。公式からの報告が届き、未読の数が赤い数字で出ます。メッセージを押すと中身が開きます。</p>
+  </section>
+
+  <section id="user">
+    <h2>ユーザー情報</h2>
+    <p>ホーム左上の、アイコン・レベル・名前の部分を押すと開きます。</p>
+    <ul>
+      <li>総合の正答率、回答数、プレイ回数、日ごとの正答率が見られます。</li>
+      <li>左下の「ユーザー名を変更」で名前を、「アイコンを変更」で自分の画像を設定できます。</li>
+    </ul>
+    <div class="tip">ランキングには名前とアイコンが表示されます。本名や顔写真など、見られたくないものは使わないでください。</div>
+  </section>
+
+  <section id="data">
+    <h2>データについて</h2>
+    <ul>
+      <li>成績やコインは、使っている端末のブラウザに保存されます。別の端末や別のブラウザには引き継がれません。</li>
+      <li>ブラウザの履歴やサイトデータを消すと、成績やコインも消えることがあります。</li>
+      <li>ランキングのために送られるのは、ユーザー名・アイコン・コインの記録だけです。</li>
+    </ul>
+  </section>
+</div>
+</body>
+</html>
